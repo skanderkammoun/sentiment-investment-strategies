@@ -17,7 +17,7 @@ Ce sprint poursuit quatre objectifs~:
 \begin{itemize}
     \item \textbf{Construire un jeu de données sans fuite~:} sélectionner les variables connues avant la décision, les normaliser de manière causale et découper la période dans l'ordre chronologique.
     \item \textbf{Prouver l'absence de fuite~:} soumettre le jeu de données à des tests automatiques, dont un test placebo.
-    \item \textbf{Mesurer le pouvoir prédictif réel~:} comparer plusieurs familles de modèles à des références simples, par validation glissante, puis sur un bloc de test consulté une seule fois.
+    \item \textbf{Mesurer le pouvoir prédictif réel~:} comparer plusieurs familles de modèles à des références simples, par validation glissante, puis sur un bloc de test réservé à l'évaluation finale.
     \item \textbf{Évaluer l'apport du sentiment à la mesure du risque~:} prévoir l'amplitude des mouvements et construire une Value-at-Risk conditionnelle.
 \end{itemize}
 
@@ -458,9 +458,9 @@ suit une loi du $\chi^{2}$ à un degré de liberté. Le test de \textcite{christ
     \end{tabularx}
 \end{table}
 
-Le tableau~\ref{tab:var_cc} montre que la VaR conditionnelle domine la VaR inconditionnelle sur trois critères. Elle immobilise moins de capital en moyenne (4,14~\% contre 4,52~\%), elle est dépassée moins souvent (37 fois contre 40), et les pertes les jours de dépassement sont moins sévères~: la perte moyenne au-delà de la VaR, qui estime l'\textit{Expected Shortfall}, s'améliore de 16,1~\%. L'\textit{Expected Shortfall} est la mesure de risque retenue par Bâle III pour le risque de marché et correspond à la \textit{Tail-VaR} utilisée en actuariat.
+Le tableau~\ref{tab:var_cc} doit être lu avec prudence~: \textbf{les deux VaR sont rejetées par le test de Kupiec} ($p = 0{,}005$ et $p = 0{,}001$). La VaR conditionnelle est plus basse en moyenne (4,14~\% contre 4,52~\%), elle est dépassée un peu moins souvent (37 fois contre 40), et la perte moyenne au-delà de la VaR est plus faible ($-5{,}28~\%$ contre $-6{,}30~\%$). Ces écarts ne permettent pas de conclure qu'elle est meilleure~: les deux modèles étant mal calibrés, leurs niveaux de capital et leurs pertes au-delà de la VaR correspondent à des quantiles différents du niveau de 95~\% visé, et ne sont donc pas comparables. L'\textit{Expected Shortfall}, mesure retenue par Bâle III pour le risque de marché et équivalente à la \textit{Tail-VaR} utilisée en actuariat, ne peut être comparée qu'entre des modèles dont la VaR a d'abord été validée.
 
-Les deux VaR sont néanmoins rejetées par le test de Kupiec, mais pour un défaut commun~: elles sont trop \emph{prudentes}, avec environ 3~\% de dépassements au lieu de 5~\%. Le quantile estimé sur la période d'entraînement, qui inclut le krach de mars 2020, est trop sévère pour la période d'évaluation, plus calme. Titre par titre, la VaR conditionnelle passe le test conjoint de Christoffersen pour les cinq titres, alors que la VaR inconditionnelle l'échoue pour Amazon et n'enregistre aucun dépassement pour Apple, signe d'un niveau inadapté à ce titre (tableau~\ref{tab:christoffersen}).
+Le rejet a une cause commune~: les deux VaR sont trop \emph{prudentes}, avec environ 3~\% de dépassements au lieu de 5~\%. Le quantile estimé sur la période d'entraînement, qui inclut le krach de mars 2020, est trop sévère pour la période d'évaluation, plus calme. Titre par titre, la VaR conditionnelle passe le test conjoint de Christoffersen pour les cinq titres, alors que la VaR inconditionnelle l'échoue pour Amazon et n'enregistre aucun dépassement pour Apple, signe d'un niveau inadapté à ce titre (tableau~\ref{tab:christoffersen}).
 
 \begin{table}[H]
     \centering

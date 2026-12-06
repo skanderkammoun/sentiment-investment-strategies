@@ -1,0 +1,419 @@
+\documentclass[12pt,a4paper]{report}
+
+% --- DÉBUT DU PRÉAMBULE ---
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[french]{babel}
+
+\usepackage[margin=2.5cm, includeheadfoot, headheight=40pt]{geometry}
+\usepackage[section]{placeins}
+\usepackage{pdfpages}
+\usepackage{graphicx}
+\usepackage{float}
+\usepackage{microtype}
+\usepackage{array}
+% \usepackage{svg} % inutile tant qu'aucune image .svg n'est incluse (exige Inkscape + shell-escape)
+\usepackage{lastpage}
+
+% --- TABLEAUX ET COULEURS ---
+\usepackage{tabularx}
+\usepackage{booktabs}
+\usepackage{multirow}
+\usepackage[dvipsnames,table,x11names]{xcolor}
+\definecolor{HeaderBlue}{RGB}{31,73,125}
+\definecolor{myblue}{RGB}{21, 62, 126}
+\definecolor{HeaderGreen}{RGB}{84,204,150}
+\definecolor{HeaderRed}{RGB}{217,102,102}
+
+% --- MATHÉMATIQUES ---
+\usepackage{amsmath}
+\usepackage{amssymb}
+\usepackage{enumitem}
+
+% --- GUILLEMETS ET BIBLIOGRAPHIE ---
+\usepackage[autostyle]{csquotes}
+\usepackage[backend=biber, style=authoryear, maxcitenames=2, uniquelist=false, uniquename=init, giveninits=true]{biblatex}
+\addbibresource{references.bib}
+
+% --- NOTE DE RELECTURE (à supprimer avant la version finale) ---
+% Tous les passages marqués en rouge doivent être confirmés avec tes notebooks.
+\newcommand{\averifier}[1]{\textcolor{red}{\textbf{[À vérifier : #1]}}}
+
+% --- INTERLIGNE, ALINÉA, ESPACEMENT ---
+\usepackage{setspace}
+\setstretch{1.15}
+\setlength{\parindent}{0.5cm}
+\setlength{\parskip}{0.2cm}
+
+% --- EN-TÊTES ET PIEDS DE PAGE ---
+\usepackage{fancyhdr}
+\fancyhfoffset[L]{2.5cm}
+\fancyhfoffset[R]{2.5cm}
+\pagestyle{fancy}
+\fancyhf{}
+\renewcommand{\headrulewidth}{0pt}
+\fancyhead[L]{\raisebox{2.5cm}[0pt][0pt]{\includegraphics[height=1.2cm]{media/logo.png}}}
+\fancyfoot[L]{\raisebox{-2.5cm}[0pt][0pt]{\includegraphics[height=1.5cm]{media/triangle.png}}}
+\fancyfoot[C]{}
+\fancyfoot[R]{\textbf{Page \thepage\ / \pageref{LastPage}}\quad \raisebox{-1.8cm}[0pt][0pt]{\reflectbox{\includegraphics[height=1.5cm]{media/triangle.png}}}}
+\renewcommand{\footrulewidth}{0pt}
+
+\fancypagestyle{plain}{
+  \fancyhf{}
+  \fancyhead[L]{\raisebox{2.5cm}[0pt][0pt]{\includegraphics[height=1.2cm]{media/logo.png}}}
+  \fancyfoot[L]{\raisebox{-2.5cm}[0pt][0pt]{\includegraphics[height=1.5cm]{media/triangle.png}}}
+  \fancyfoot[C]{}
+  \fancyfoot[R]{\textbf{Page \thepage\ / \pageref{LastPage}}\quad \raisebox{-1.8cm}[0pt][0pt]{\reflectbox{\includegraphics[height=1.5cm]{media/triangle.png}}}}
+  \renewcommand{\headrulewidth}{0pt}
+}
+
+% --- TABLES DES MATIÈRES ---
+\usepackage{tocloft}
+\renewcommand{\contentsname}{Table des matières}
+\renewcommand{\listfigurename}{Table des figures}
+\renewcommand{\listtablename}{Liste des tableaux}
+\setlength{\cftbeforetoctitleskip}{-2cm}
+\setlength{\cftbeforeloftitleskip}{-2cm}
+\setlength{\cftbeforelottitleskip}{-2cm}
+\renewcommand{\cfttoctitlefont}{\noindent\Huge\bfseries}
+\renewcommand{\cftloftitlefont}{\noindent\Huge\bfseries}
+\renewcommand{\cftlottitlefont}{\noindent\Huge\bfseries}
+\renewcommand{\cftaftertoctitle}{\\[-1ex]\rule{\linewidth}{0.5pt}\vspace{0.5cm}}
+\renewcommand{\cftafterloftitle}{\\[-1ex]\rule{\linewidth}{0.5pt}\vspace{0.5cm}}
+\renewcommand{\cftafterlottitle}{\\[-1ex]\rule{\linewidth}{0.5pt}\vspace{0.5cm}}
+\renewcommand{\cftchapleader}{\cftdotfill{\cftdotsep}}
+\renewcommand{\cftchapfont}{\bfseries}
+\renewcommand{\cftchappagefont}{\bfseries}
+
+% --- TITRES DE CHAPITRES ---
+\usepackage{titlesec}
+\titleformat{\chapter}[block]{\Huge\bfseries}{\thechapter.\ }{0pt}{}[\vspace{-1ex}\rule{\linewidth}{0.5pt}]
+\titlespacing*{\chapter}{0pt}{-1.5cm}{0.5cm}
+
+\usepackage{hyperref} % toujours en dernier
+\hypersetup{hidelinks}
+% --- FIN DU PRÉAMBULE ---
+
+\begin{document}
+
+% \includepdf[pages={1}]{media/Page_de_garde.pdf}
+
+\pagestyle{fancy}
+\newpage
+
+% =====================================================================
+\chapter*{Remerciements}
+\addcontentsline{toc}{chapter}{Remerciements}
+
+Je tiens à exprimer ma profonde gratitude à mon encadrante, \textbf{Madame Amel Hedhli}, pour sa disponibilité, son soutien constant et la confiance qu'elle m'a accordée dès notre première rencontre.
+
+Je remercie également l'équipe pédagogique d'ESPRIT et de l'Institut du Risque et de l'Assurance (Le Mans Université), ainsi que les membres du jury qui ont accepté d'évaluer ce travail.
+
+\vfill
+\begin{flushright}
+\Large\textbf{KAMMOUN Skander}
+\end{flushright}
+
+\newpage
+\tableofcontents
+\newpage
+\listoffigures
+% \newpage
+% \listoftables  % à réactiver quand le rapport contiendra des tableaux
+
+% =====================================================================
+\chapter*{Introduction générale}
+\addcontentsline{toc}{chapter}{Introduction générale}
+
+Les réseaux sociaux sont devenus une source d'information en temps réel sur les anticipations des investisseurs. Chaque nuit, des milliers de messages commentent les entreprises cotées pendant que la Bourse est fermée. Une question naturelle se pose alors : ces messages contiennent-ils une information que le prix n'a pas encore intégrée, et peut-on en tirer une stratégie d'investissement rentable ?
+
+La littérature n'apporte pas de réponse tranchée. Certains travaux trouvent un pouvoir prédictif du sentiment en ligne \parencite{sprenger2014, gu2020}, d'autres n'en trouvent aucun \parencite{kim2014}, et plusieurs résultats célèbres ne résistent pas à un test hors échantillon \parencite{lachanski2017}. Surtout, peu d'études vont jusqu'au test économique complet : un signal statistiquement significatif n'est utile à un investisseur que s'il reste rentable une fois les coûts de transaction payés \parencite{jensen1978}.
+
+Ce mémoire construit et évalue, de bout en bout, des stratégies d'investissement systématiques fondées sur le sentiment extrait de tweets financiers, pour cinq grandes valeurs technologiques américaines sur la période 2020--2022. La démarche repose sur trois principes : séparer le rendement de nuit (le \emph{gap} d'ouverture) du rendement de séance, n'utiliser que l'information réellement disponible au moment de la décision, et évaluer les stratégies nettes de coûts face à des références passives.
+
+Le rapport est organisé comme suit :
+
+\begin{itemize}
+  \item \textbf{Chapitre 1 -- Contexte, problématique et état de l'art :} cadre du projet, question de recherche, hypothèses et revue de la littérature.
+  \item \textbf{Chapitre 2 -- Collecte des données :} univers d'investissement, sources financières et textuelles.
+  \item \textbf{Chapitre 3 -- Prétraitement des données :} nettoyage, harmonisation des horaires et affectation de chaque message à un jour de Bourse et à une fenêtre temporelle.
+  \item \textbf{Chapitre 4 -- Analyse de sentiment :} comparaison de VADER, TextBlob et FinBERT, puis agrégation des scores par fenêtre.
+  \item \textbf{Chapitre 5 -- Analyse exploratoire :} localisation du signal (nuit ou séance), stabilité par titre et par régime de marché.
+  \item \textbf{Chapitre 6 -- Modélisation :} modèle du gap (M1), modèle de la séance (M2), modèle de risque (M3) et application actuarielle à la Value-at-Risk conditionnelle.
+  \item \textbf{Chapitre 7 -- Construction des stratégies et backtesting :} cinq règles de décision, protocole walk-forward, coûts de transaction et significativité statistique.
+  \item \textbf{Conclusion générale :} réponses à la question de recherche, limites et perspectives.
+\end{itemize}
+
+% =====================================================================
+\chapter{Contexte, problématique et état de l'art}
+
+\section{Introduction}
+Ce premier chapitre présente le cadre du projet, la question de recherche et les hypothèses testées. Il expose ensuite l'état de l'art sur lequel repose notre démarche et précise la contribution de ce mémoire par rapport aux travaux existants.
+
+\section{Cadre général du projet}
+Ce travail constitue le mémoire de fin d'études du Master \emph{Actuarial Finance} préparé à ESPRIT en partenariat avec l'Institut du Risque et de l'Assurance (Le Mans Université), sous l'encadrement de Madame Amel Hedhli. \averifier{structure d'accueil exacte : département de recherche d'ESPRIT ?}
+
+Le mémoire s'intitule \enquote{Stratégies d'investissement basées sur l'analyse de sentiment des réseaux sociaux}. Il couvre l'ensemble du cycle de la donnée : collecte des données financières et textuelles, extraction du sentiment, modélisation prédictive, construction des stratégies et validation par simulation historique (\emph{backtesting}).
+
+\section{Problématique}
+Les marchés d'actions américains comptent parmi les plus liquides et les plus suivis au monde. Selon l'hypothèse d'efficience semi-forte \parencite{fama1970}, toute information publique y est rapidement intégrée dans les prix. Les messages publiés sur les réseaux sociaux étant publics, ils ne devraient pas permettre de réaliser un profit durable.
+
+Ce raisonnement laisse pourtant une place à l'analyse. Entre la clôture de 16h00 et l'ouverture de 9h30, le marché est fermé alors que les investisseurs continuent de s'exprimer. Le prix d'ouverture doit alors absorber d'un seul coup l'information accumulée pendant la nuit. La question de recherche est la suivante :
+
+\begin{center}
+\fbox{\parbox{0.9\linewidth}{\centering\itshape
+Le sentiment exprimé sur Twitter à propos d'une action contient-il une information exploitable -- statistiquement significative, économiquement rentable après coûts et robuste dans le temps -- pour construire une stratégie d'investissement systématique ?}}
+\end{center}
+
+Elle se décompose en trois hypothèses :
+\begin{enumerate}[label=\textbf{H\arabic*.}]
+  \item \textbf{Prédictivité :} le sentiment nocturne anticipe le sens du rendement suivant, au lieu de simplement refléter une information déjà intégrée dans les prix.
+  \item \textbf{Horizon :} ce pouvoir prédictif se concentre sur le gap d'ouverture et disparaît pendant la séance.
+  \item \textbf{Exploitabilité :} une stratégie fondée sur ce signal bat une référence passive une fois les coûts de transaction déduits, et ce résultat résiste aux tests statistiques et aux changements de régime de marché.
+\end{enumerate}
+
+\section{Objectifs du projet}
+Pour tester ces hypothèses, le projet poursuit quatre objectifs :
+\begin{enumerate}
+  \item \textbf{Mesurer} le pouvoir prédictif du sentiment extrait des tweets sur le rendement des actions, hors échantillon.
+  \item \textbf{Localiser} ce pouvoir prédictif dans la journée boursière : nuit (gap) ou séance.
+  \item \textbf{Évaluer} la rentabilité de stratégies fondées sur ce signal, nettes de coûts, face au simple achat des titres et à l'ETF SPY.
+  \item \textbf{Appliquer} l'information sociale à la mesure du risque, à travers une Value-at-Risk conditionnelle.
+\end{enumerate}
+
+Un objectif transversal conditionne tous les autres : l'absence de fuite d'information (\emph{look-ahead bias}). Aucune variable explicative ne doit contenir d'information postérieure à l'instant de la décision \parencite{lopezdeprado2018}.
+
+\section{État de l'art}
+Cette revue est organisée selon les trois hypothèses de la problématique, puis présente les outils de traitement du langage et les exigences méthodologiques de l'évaluation.
+
+\subsection{Efficience des marchés et rendements nocturnes}
+L'hypothèse d'efficience \parencite{fama1970} prévoit qu'une information publique ne permet pas de battre durablement le marché. \textcite{jensen1978} en donne une définition opérationnelle : un marché est efficient par rapport à un ensemble d'informations s'il est impossible de réaliser un profit économique, net de coûts, en utilisant ces informations. Ce critère sert de fil conducteur à l'évaluation de nos stratégies.
+
+Les rendements de nuit présentent par ailleurs des régularités propres. \textcite{berkman2012} montrent que les titres qui attirent l'attention des investisseurs particuliers ouvrent à un prix élevé, puis se replient pendant la séance. \textcite{lou2019} établissent que les rendements de nuit et de séance obéissent à des logiques différentes. Le gap d'ouverture constitue donc un objet d'étude à part entière, qu'il faut distinguer du rendement de séance.
+
+\subsection{Sentiment en ligne et rendements boursiers}
+Les premiers travaux portent sur les forums boursiers. \textcite{antweiler2004} trouvent un effet des messages sur les rendements statistiquement significatif mais économiquement faible, et un effet plus net sur la volatilité. Sur Twitter, \textcite{sprenger2014} associent le sentiment aux rendements, le volume de messages au volume échangé et le désaccord entre utilisateurs à la volatilité. \textcite{gu2020} montrent que le sentiment Twitter prédit les rendements sans retournement ultérieur, ce qui suggère une information réelle plutôt qu'un simple bruit.
+
+D'autres résultats sont négatifs. Sur 32 millions de messages Yahoo! Finance, \textcite{kim2014} ne trouvent aucune prédiction des rendements : c'est au contraire le sentiment qui suit les prix passés. Le résultat très cité de \textcite{bollen2011}, selon lequel l'humeur de Twitter prédit le Dow Jones, n'a pas été retrouvé hors de l'échantillon d'origine \parencite{lachanski2017}.
+
+Enfin, l'horizon compte. \textcite{renault2017} montre que le sentiment exprimé sur StockTwits pendant la première demi-heure de séance prédit le rendement de la dernière demi-heure. Plus récemment, \textcite{lopezlira2026} observent qu'une prédictibilité fondée sur des grands modèles de langage s'érode rapidement à mesure que ces outils se diffusent.
+
+\subsection{Attention, désaccord et risque}
+Le volume de messages et leur dispersion renseignent sur l'attention et le désaccord des investisseurs. \textcite{cookson2020} montrent que le désaccord entre investisseurs disposant d'informations différentes génère un volume d'échanges important. \textcite{audrino2020} trouvent que les mesures d'attention et de sentiment améliorent significativement la prévision de la volatilité, mais que le gain économique reste faible. \textcite{behrendt2018} aboutissent à une conclusion proche en intrajournalier : les co-mouvements entre tweets et volatilité sont significatifs mais d'ampleur négligeable. Ces travaux justifient l'usage de l'attention sociale dans un modèle de risque, qui est l'application actuarielle de ce mémoire.
+
+\subsection{Outils d'analyse de sentiment}
+Deux familles d'outils sont utilisées dans la littérature. Les approches lexicales, comme VADER \parencite{hutto2014}, attribuent un score à chaque mot à partir d'un dictionnaire et de règles ; VADER est conçu pour le langage des réseaux sociaux (majuscules, ponctuation répétée, emojis). Les modèles de langage pré-entraînés de type BERT, adaptés au domaine financier, tiennent compte du contexte de la phrase. Deux versions de FinBERT coexistent : celle de \textcite{araci2019}, spécialisée sur des textes financiers puis ajustée sur le Financial PhraseBank, et celle de \textcite{huang2023}, pré-entraînée sur des rapports d'entreprises, des transcriptions de conférences de résultats et des rapports d'analystes. Aucune des deux n'a été entraînée sur des tweets, ce qui pose un problème d'adaptation au domaine étudié au chapitre~4.
+
+% [SUGGESTION] Si tu veux garder ton paragraphe sur ARIMA / LSTM / Chronos-2 et les chiffres
+% (78,81 %, F-score 76,3 %, 78,75 %, +3,2 à 7,8 points), il faut une référence précise pour chaque
+% chiffre. Sans source, supprime-les : un jury ne laissera pas passer un chiffre non référencé.
+
+\subsection{Exigences méthodologiques}
+Trois exigences ressortent de la littérature et structurent notre protocole :
+\begin{itemize}
+  \item \textbf{L'absence de fuite d'information.} La validation doit respecter l'ordre du temps : validation glissante (\emph{walk-forward}), purge des observations à la frontière entre entraînement et test, et aucun mélange aléatoire des données \parencite{lopezdeprado2018}.
+  \item \textbf{Une mesure de performance adaptée.} Les actions montent plus souvent qu'elles ne baissent : sur notre échantillon, une règle naïve qui prévoit toujours la hausse atteint déjà environ 60~\% de bonnes réponses. L'\emph{accuracy} est donc trompeuse. Nous retenons l'aire sous la courbe ROC (AUC), qui ne dépend pas du seuil de décision.
+  \item \textbf{Un test économique et statistique.} Un ratio de Sharpe estimé sur peu d'observations est très incertain \parencite{lo2002}. Lorsque de nombreuses combinaisons sont testées, le seuil de significativité doit être corrigé (correction de Bonferroni).
+\end{itemize}
+
+\section{Positionnement et démarche proposée}
+Ce mémoire se place au croisement de ces travaux et apporte trois contributions.
+
+\begin{enumerate}
+  \item \textbf{Séparer la nuit et la séance.} Le sentiment est mesuré sur une fenêtre nocturne qui s'arrête à 4h00, avant l'activité du pré-marché. Il est confronté successivement au gap d'ouverture et au rendement de séance, ce dernier servant de contrôle négatif.
+  \item \textbf{Aller jusqu'au test économique.} Les prédictions utilisées pour trader sont celles réellement disponibles au moment de la décision (décalage d'un jour). Les stratégies sont évaluées nettes de coûts (5, 10 et 20 points de base), face au simple achat des cinq titres et à l'ETF SPY, avec correction pour tests multiples.
+  \item \textbf{Une application actuarielle.} L'attention sociale nocturne est intégrée dans un modèle de volatilité (M3), puis dans une Value-at-Risk conditionnelle évaluée par les tests de couverture usuels.
+\end{enumerate}
+
+Trois modèles sont ainsi estimés : M1 pour le gap d'ouverture, M2 pour le rendement de séance et M3 pour la volatilité de la séance. Ils sont décrits au chapitre~6.
+
+% =====================================================================
+\chapter{Collecte des données}
+
+\section{Introduction}
+Ce chapitre décrit la constitution de la base de données du projet : le choix de l'univers d'investissement, puis la collecte des données financières et textuelles. L'objectif est de disposer, pour chaque titre et chaque jour de Bourse, des prix de marché et des messages publiés à son sujet, avec un horodatage précis.
+
+\section{Univers d'investissement}
+
+\subsection{Choix des actifs}
+L'étude porte sur cinq grandes capitalisations technologiques américaines. Ces titres sont très liquides et font l'objet d'un flux continu de messages sur les réseaux sociaux, ce qui garantit un corpus textuel suffisant pour chaque jour de Bourse :
+\begin{itemize}
+  \item \textbf{Apple (AAPL)} : fabricant d'électronique grand public et de services numériques, première capitalisation mondiale sur une grande partie de la période étudiée.
+  \item \textbf{Amazon (AMZN)} : leader du commerce en ligne et de l'informatique en nuage.
+  \item \textbf{Meta Platforms (META)} : maison mère de Facebook, Instagram et WhatsApp, dont le modèle économique est sensible à l'opinion publique et à la réglementation.
+  \item \textbf{Nvidia (NVDA)} : concepteur de processeurs graphiques, devenu un acteur central du calcul pour l'intelligence artificielle.
+  \item \textbf{Tesla (TSLA)} : constructeur automobile connu pour sa forte volatilité et sa sensibilité aux réseaux sociaux.
+\end{itemize}
+
+La période d'étude couvre les années 2020 à 2022. \averifier{dates exactes de début et de fin du jeu de données}
+
+\subsection{Pourquoi ne pas étudier les marchés africains}
+Appliquer la démarche à des marchés africains aurait été intéressant, mais trois obstacles l'ont empêché :
+\begin{enumerate}
+  \item \textbf{Le manque de données textuelles.} Les actions africaines font l'objet de très peu de messages publics quotidiens, alors que la démarche exige un flux régulier pour chaque titre et chaque jour.
+  \item \textbf{La liquidité.} Sur des marchés moins liquides, l'information est intégrée plus lentement et de façon irrégulière, ce qui rend l'identification d'un lien entre sentiment et prix beaucoup plus fragile.
+  \item \textbf{La langue.} Les modèles d'analyse de sentiment financier sont entraînés sur des textes en anglais. Traiter des messages en français, en arabe ou dans d'autres langues aurait demandé de construire un nouveau modèle, ce qui dépasse le cadre de ce mémoire.
+\end{enumerate}
+
+\section{Données textuelles}
+
+% [IMPORTANT] Ton texte d'origine présentait Twitter comme une "option secondaire", alors que tout
+% le mémoire (et la présentation) repose sur 3,9 millions de tweets. Il faut décrire ce que tu as
+% RÉELLEMENT utilisé dans le jeu de données final, et présenter le reste comme des sources explorées.
+
+\subsection{Source principale : les tweets}
+Le corpus utilisé pour la modélisation est composé de tweets mentionnant les cinq titres étudiés, soit plus de 3,9 millions de messages sur la période. \averifier{nom exact du jeu de données Kaggle, auteur, lien et licence} Chaque message comporte le texte, l'horodatage de publication et le titre concerné.
+
+Twitter a fortement restreint l'accès gratuit à son API en 2023. Une collecte directe de cet historique n'étant plus possible, nous avons utilisé un jeu de données public diffusé sur la plateforme Kaggle, qui héberge des jeux de données ouverts pour la recherche.
+
+\subsection{Sources complémentaires explorées}
+D'autres sources ont été étudiées pendant la phase de collecte : \averifier{préciser lesquelles ont réellement servi dans le jeu final}
+\begin{itemize}
+  \item \textbf{StockTwits}, réseau de messages courts consacré à la Bourse, où les utilisateurs identifient les titres par des \emph{cashtags} (par exemple \texttt{\$AAPL}).
+  \item \textbf{Reddit}, à travers deux communautés au profil opposé : \emph{r/wallstreetbets}, tournée vers la spéculation à court terme, et \emph{r/stocks}, orientée vers l'analyse fondamentale.
+  \item \textbf{La presse financière}, via des flux RSS (Google News, Yahoo Finance News) et l'API Finnhub.
+\end{itemize}
+
+\subsection{Méthodes de collecte}
+Deux techniques de collecte ont été utilisées. Les \textbf{API} (\emph{Application Programming Interface}) sont des interfaces officielles qui fournissent des données structurées, généralement au format JSON ; c'est la méthode à privilégier. Lorsqu'aucune API n'était disponible, des pages publiques ont été lues par \textbf{extraction web} (\emph{web scraping}) à l'aide d'un navigateur automatisé, dans le respect des conditions d'utilisation des sites. \averifier{outil utilisé : SeleniumBase ?}
+
+% [IMPORTANT] Ne pas écrire que l'outil sert à "contourner les CAPTCHA, Cloudflare ou les systèmes
+% anti-robots" : cela décrit une violation des conditions d'utilisation des sites et un jury ou un
+% relecteur le relèvera immédiatement.
+
+\section{Données financières}
+
+\subsection{Sources}
+Les cours quotidiens proviennent de \textbf{Yahoo Finance}, interrogé avec la bibliothèque Python \texttt{yfinance}, et de l'\textbf{API Tiingo}, qui fournit des séries corrigées des dividendes et des divisions d'actions. \averifier{Alpha Vantage a-t-il été utilisé ? Sinon, ne pas le mentionner.} L'ETF SPY, qui réplique l'indice S\&P~500, est collecté de la même manière pour servir de référence.
+
+\subsection{Variables de marché}
+Pour chaque titre $i$ et chaque jour de Bourse $t$, nous disposons du prix d'ouverture $O_{i,t}$ (9h30), du prix de clôture $C_{i,t}$ (16h00), des prix extrêmes de la séance $H_{i,t}$ et $L_{i,t}$, et du volume échangé $V_{i,t}$. Trois rendements en sont déduits.
+
+\paragraph{Le gap d'ouverture} mesure la variation du prix pendant la fermeture du marché, entre la clôture de la veille et l'ouverture du jour :
+\begin{equation}
+  r^{\text{gap}}_{i,t} = \frac{O_{i,t}}{C_{i,t-1}} - 1.
+\end{equation}
+
+\paragraph{Le rendement de séance} mesure la variation du prix pendant la séance :
+\begin{equation}
+  r^{\text{oc}}_{i,t} = \frac{C_{i,t} - O_{i,t}}{O_{i,t}}.
+\end{equation}
+
+\paragraph{Le rendement total} sur 24 heures combine les deux :
+\begin{equation}
+  r^{\text{cc}}_{i,t} = \left(1 + r^{\text{gap}}_{i,t}\right)\left(1 + r^{\text{oc}}_{i,t}\right) - 1 = \frac{C_{i,t}}{C_{i,t-1}} - 1.
+\end{equation}
+
+Cette décomposition est au cœur du mémoire : elle permet de tester séparément si le sentiment de la nuit agit sur le gap, sur la séance, ou sur les deux.
+
+\section{Conclusion}
+Ce chapitre a présenté l'univers d'investissement, cinq grandes valeurs technologiques américaines sur 2020--2022, ainsi que les sources de données financières et textuelles. La décomposition du rendement quotidien en gap et en rendement de séance fournit les variables cibles des modèles. Le chapitre suivant décrit le nettoyage de ces données et, surtout, leur alignement temporel, condition indispensable pour éviter toute fuite d'information.
+
+% =====================================================================
+\chapter{Prétraitement des données}
+
+\section{Introduction}
+Ce chapitre décrit la préparation des données avant la modélisation : contrôle des séries financières, nettoyage des textes adapté à chaque modèle de sentiment, harmonisation des horaires et affectation de chaque message à un jour de Bourse et à une fenêtre temporelle.
+
+\section{Données financières}
+La construction des rendements décalés (par exemple $C_{i,t-1}$ pour le premier jour de la série) produit quelques valeurs manquantes. Représentant moins de 5~\% des observations, ces lignes ont été supprimées. \averifier{proportion exacte}
+
+Les valeurs extrêmes repérées sur les diagrammes en boîte ont été vérifiées une à une. Elles correspondent à des mouvements réels du marché (krach de mars 2020, publications de résultats) et non à des erreurs de données ; elles ont donc été conservées.
+
+\section{Données textuelles}
+
+\subsection{Harmonisation des horaires}
+Les horodatages des messages sont enregistrés en temps universel (UTC). Ils ont été convertis à l'heure de New York avec le fuseau \texttt{America/New\_York}, qui gère automatiquement le passage à l'heure d'été. Cette conversion est indispensable : une erreur d'une heure suffit à faire passer un message de la nuit à la séance, et donc à introduire une fuite d'information.
+
+\subsection{Nettoyage adapté à chaque modèle}
+Le nettoyage dépend du modèle de sentiment utilisé, car chaque modèle exploite des éléments différents du texte.
+
+\paragraph{Pour VADER.} VADER utilise les majuscules, la ponctuation répétée, les emojis et les négations pour moduler l'intensité du sentiment \parencite{hutto2014}. Un nettoyage agressif détruirait ces indices. Nous avons donc appliqué un nettoyage léger : suppression des liens, des mentions d'utilisateurs (\texttt{@utilisateur}) et des résidus HTML.
+
+\paragraph{Pour TextBlob.} Un nettoyage plus poussé a été appliqué avec la bibliothèque NLTK :
+\begin{itemize}
+  \item \textbf{suppression des mots vides} (\emph{stop words}), c'est-à-dire des mots très fréquents qui ne portent pas de sentiment, comme \emph{the}, \emph{is} ou \emph{and}, en conservant les négations (\emph{not}, \emph{no}) ;
+  \item \textbf{lemmatisation}, qui ramène chaque mot à sa forme de dictionnaire : \emph{bought}, \emph{buying} et \emph{buys} deviennent \emph{buy}.
+\end{itemize}
+
+\paragraph{Pour FinBERT.} FinBERT lit la phrase entière et interprète chaque mot selon son contexte. Supprimer des mots ou les lemmatiser en modifierait le sens. Nous avons donc appliqué le même nettoyage minimal que pour VADER : suppression des liens, des mentions et des résidus HTML (par exemple, \texttt{\&amp;} converti en \texttt{\&}).
+
+\averifier{décrire aussi le filtrage de la langue et la suppression des doublons s'ils ont été appliqués}
+
+\section{Affectation de chaque message à un jour de Bourse et à une fenêtre}
+Chaque message est rattaché à un titre et au jour de Bourse $t$ qu'il peut influencer. Plusieurs fenêtres temporelles sont définies, toutes en heure de New York :
+
+\begin{itemize}
+  \item \texttt{overnight} : de 16h00 le jour de Bourse précédent à 00h00 le jour $t$ ;
+  \item \texttt{pre} : de 00h00 à 9h30 le jour $t$ ;
+  \item \texttt{night\_full} : de 16h00 le jour de Bourse précédent à 9h30 le jour $t$ (toute la fermeture) ;
+  \item \texttt{night\_safe} : de 16h00 le jour de Bourse précédent à 4h00 le jour $t$ ;
+  \item \texttt{premkt} : de 4h00 à 9h30 le jour $t$ (pré-marché) ;
+  \item \texttt{open30} : de 9h30 à 10h00 le jour $t$ ;
+  \item \texttt{mkt} : de 10h00 à 16h00 le jour $t$ ;
+  \item \texttt{post} : de 16h00 à 00h00 le jour $t$.
+\end{itemize}
+
+La fenêtre nocturne d'un lundi couvre tout le week-end, puisqu'elle commence à la clôture du vendredi.
+
+La fenêtre \texttt{night\_safe} joue un rôle central. Elle s'arrête à 4h00, heure d'ouverture du pré-marché américain. Après 4h00, les messages réagissent en partie aux premiers échanges du pré-marché, c'est-à-dire à une information déjà présente dans les prix. Les inclure reviendrait à expliquer le gap par une partie de sa propre formation. La justification empirique de cette coupure est présentée au chapitre~5.
+
+\section{Conclusion}
+À l'issue de ce chapitre, nous disposons d'un jeu de données financières contrôlé sur la période 2020--2022 et d'un corpus de plus de 3,9 millions de tweets nettoyés, horodatés à l'heure de New York et affectés à un jour de Bourse et à une fenêtre temporelle. Ces données sont prêtes pour l'extraction du sentiment.
+
+% =====================================================================
+\chapter{Analyse de sentiment}
+
+\section{Introduction}
+Ce chapitre présente l'extraction du sentiment à partir du corpus. Nous comparons deux approches lexicales, VADER et TextBlob, à un modèle de langage spécialisé en finance, FinBERT. Nous transformons ensuite les scores individuels en variables quotidiennes par titre et par fenêtre, utilisables par les modèles prédictifs.
+
+\section{Approches lexicales : VADER et TextBlob}
+\begin{itemize}
+  \item \textbf{VADER} (\emph{Valence Aware Dictionary and sEntiment Reasoner}) associe un dictionnaire de mots notés à des règles qui tiennent compte des majuscules, de la ponctuation, des emojis et des négations \parencite{hutto2014}. Il produit un score composé compris entre $-1$ (très négatif) et $+1$ (très positif).
+  \item \textbf{TextBlob} utilise par défaut un analyseur fondé sur un lexique (issu de la bibliothèque \emph{Pattern}), qui renvoie une polarité comprise entre $-1$ et $+1$ et une subjectivité comprise entre $0$ et $1$. Un classifieur bayésien naïf entraîné sur des critiques de films est disponible en option.
+\end{itemize}
+
+Ces deux approches sont rapides mais ignorent le vocabulaire financier. Des termes comme \emph{short}, \emph{calls}, \emph{puts} ou \emph{sell} sont neutres dans la langue courante alors qu'ils expriment une opinion claire sur un titre. Elles ne détectent pas non plus l'ironie, fréquente sur les réseaux sociaux.
+
+\section{FinBERT : un modèle de langage spécialisé en finance}
+FinBERT est un modèle de langage de type BERT (un encodeur fondé sur l'architecture \emph{Transformer}) adapté au domaine financier. Contrairement aux approches lexicales, il interprète chaque mot selon les mots qui l'entourent, avant et après lui. Deux versions publiques ont été considérées :
+\begin{itemize}
+  \item \texttt{ProsusAI/finbert} \parencite{araci2019} : entraîné sur des textes financiers, puis ajusté sur le Financial PhraseBank, un ensemble de phrases de presse financière annotées en positif, négatif ou neutre ;
+  \item \texttt{yiyanghkust/finbert-tone} \parencite{huang2023} : pré-entraîné sur 4,9 milliards de mots issus de rapports annuels et trimestriels, de transcriptions de conférences de résultats et de rapports d'analystes, puis ajusté sur 10\,000 phrases de rapports d'analystes annotées.
+\end{itemize}
+
+\averifier{modèle retenu dans le pipeline final : la présentation cite Araci (2019), donc ProsusAI/finbert, alors que cette version du rapport retenait finbert-tone. Les deux documents doivent citer le même modèle.}
+
+\subsection{Choix du modèle}
+Les trois modèles candidats (\texttt{ProsusAI/finbert}, \texttt{ahmedrachid/FinancialBERT} et \texttt{yiyanghkust/finbert-tone}) ont d'abord été comparés sur des phrases de test. Par exemple, la phrase \enquote{\emph{Tesla earnings are skyrocketing today!}} est classée négative à 61{,}3~\% par \texttt{ProsusAI/finbert}, alors que \texttt{finbert-tone} la classe neutre.
+
+Cet exemple illustre les différences de comportement, mais une seule phrase ne permet pas de choisir un modèle. Le choix doit reposer sur une évaluation chiffrée, sur un échantillon de tweets du corpus dont le sentiment est connu. \averifier{ajouter cette évaluation si elle existe, sinon la réaliser, par exemple sur quelques centaines de tweets annotés à la main, en rapportant l'accuracy et le F1 par modèle}
+
+\subsection{Inférence}
+L'inférence a été réalisée avec la bibliothèque \texttt{transformers}, sur processeur graphique (GPU), par lots de textes et sans calcul de gradients (\texttt{torch.no\_grad()}). Pour chaque message, la couche de sortie du modèle applique une fonction \emph{softmax} et produit trois probabilités dont la somme vaut 1 : $p^{+}$ (positif), $p^{-}$ (négatif) et $p^{0}$ (neutre). Le score de sentiment d'un message est le score net
+\begin{equation}
+  s = p^{+} - p^{-} \in [-1, 1].
+\end{equation}
+
+\subsection{Limite : l'écart entre le langage financier formel et les tweets}
+FinBERT a été entraîné sur des textes financiers formels. Les tweets sont courts, informels et riches en argot (\enquote{\emph{to the moon}}), en emojis et en ironie. Ce décalage de domaine (\emph{domain shift}) se traduit par une forte proportion de messages classés neutres : \averifier{36~\% (présentation) ou plus de 80~\% (version précédente du rapport) ? Les deux documents doivent donner le même chiffre, calculé sur le corpus final}. Cette limite est prise en compte à l'étape suivante : l'agrégation par fenêtre utilise le score net continu plutôt que l'étiquette dominante, ce qui conserve l'information contenue dans les probabilités $p^{+}$ et $p^{-}$ même lorsque la classe neutre l'emporte.
+
+\section{Agrégation par titre, jour et fenêtre}
+Les scores individuels sont agrégés pour chaque titre $i$, chaque jour $t$ et chaque fenêtre $w$. Sept variables sont calculées :
+\begin{itemize}
+  \item $n_{i,t}^{w}$, le nombre de messages, qui mesure l'attention ;
+  \item $\mu_{i,t}^{w}$, la moyenne des scores nets, qui mesure l'humeur générale ;
+  \item $\sigma_{i,t}^{w}$, l'écart-type des scores, qui mesure le désaccord ;
+  \item $q^{10}_{i,t}$ et $q^{90}_{i,t}$, les 10\textsuperscript{e} et 90\textsuperscript{e} centiles, qui mesurent la polarisation ;
+  \item $\bar p^{+}_{i,t}$ et $\bar p^{-}_{i,t}$, les probabilités moyennes positive et négative.
+\end{itemize}
+
+Ces variables sont ensuite standardisées titre par titre (score $z$), en utilisant uniquement l'information passée, afin de comparer des titres dont le volume de messages diffère fortement. \averifier{préciser la fenêtre de standardisation : glissante sur 60 jours ?}
+
+\section{Conclusion}
+Ce chapitre a transformé plus de 3,9 millions de tweets en variables quotidiennes de sentiment, d'attention et de désaccord pour chaque titre et chaque fenêtre temporelle. Le choix d'un score net continu limite l'effet de la surreprésentation de la classe neutre. Le chapitre suivant étudie ces variables et localise le pouvoir prédictif du sentiment dans la journée boursière.
+
+% =====================================================================
+\printbibliography[heading=bibintoc, title={Bibliographie}]
+
+\end{document}

@@ -1,0 +1,422 @@
+% --- CHAPITRE 5 ---
+\chapter{Sprint 4 : Analyse exploratoire}
+
+\section{Introduction}
+Ce chapitre correspond au quatrième sprint de notre projet. Il fait le lien entre les scores de sentiment produits au chapitre précédent et les rendements boursiers. Nous construisons d'abord un panel qui associe, pour chaque action et chaque jour de Bourse, des indicateurs de sentiment calculés sur plusieurs fenêtres horaires et les rendements correspondants. Nous analysons ensuite ce panel afin de déterminer si le sentiment contient une information sur les rendements, à quel moment de la journée boursière cette information apparaît, et si elle est stable d'un titre à l'autre et d'une période à l'autre.
+
+Cette analyse est volontairement descriptive~: elle ne cherche pas encore à construire un modèle de prévision, mais à établir les faits que les chapitres suivants devront expliquer et exploiter. Elle s'appuie sur le cadre théorique de la section~\ref{sec:cadre_theorique}, en particulier sur la décomposition du rendement quotidien en un gap nocturne et un rendement de séance (équation~\eqref{eq:decomposition}).
+
+\section{Objectifs du sprint}
+Ce sprint poursuit quatre objectifs~:
+\begin{itemize}
+    \item \textbf{Construire le panel sentiment--marché~:} rattacher chaque message à un jour de Bourse et à une fenêtre horaire, puis agréger les scores en indicateurs quotidiens, sans aucune fuite d'information.
+    \item \textbf{Décrire les données~:} caractériser les rendements, le volume de messages et le niveau de sentiment de chaque titre.
+    \item \textbf{Localiser le signal~:} déterminer si le sentiment nocturne est associé au gap d'ouverture, au rendement de séance, ou aux deux, et à partir de quelle heure de la nuit l'information cesse d'être disponible avant les prix.
+    \item \textbf{Tester la robustesse~:} vérifier la significativité statistique, la stabilité par titre et par régime de marché, et l'absence de fuite par l'étude des décalages temporels.
+\end{itemize}
+
+\section{Construction du panel sentiment--marché}
+
+\subsection{Le corpus de départ}
+Le corpus analysé est constitué de messages publiés sur la plateforme StockTwits, issus d'un jeu de données public diffusé sur Kaggle \parencite{caoyun2022} et scorés par le modèle FinBERT de base \texttt{yiyanghkust/finbert-tone} (chapitre~4). Il compte \textbf{3\,711\,333 messages} publiés entre le 1\textsuperscript{er} janvier 2020 et le 5 mars 2022, répartis de manière très inégale entre les cinq titres (tableau~\ref{tab:corpus_ticker}). Tesla concentre à elle seule plus de la moitié des messages, ce qui reflète l'intérêt exceptionnel des investisseurs particuliers pour ce titre sur la période.
+
+\begin{table}[H]
+    \centering
+    \small
+    \renewcommand{\arraystretch}{1.25}
+    \caption{Répartition du corpus par titre}
+    \label{tab:corpus_ticker}
+    \begin{tabularx}{0.75\linewidth}{>{\raggedright\arraybackslash}X r r}
+        \rowcolor{HeaderBlue}
+        \textcolor{white}{\textbf{Titre}} & \textcolor{white}{\textbf{Messages}} & \textcolor{white}{\textbf{Part}} \\
+        Tesla (TSLA)  & 1\,906\,665 & 51,4~\% \\
+        Apple (AAPL)  &   904\,344 & 24,4~\% \\
+        Amazon (AMZN) &   421\,330 & 11,4~\% \\
+        Meta (META)   &   256\,031 &  6,9~\% \\
+        Nvidia (NVDA) &   222\,963 &  6,0~\% \\
+        \textbf{Total} & \textbf{3\,711\,333} & \textbf{100~\%} \\
+    \end{tabularx}
+\end{table}
+
+Pour chaque message, nous disposons des trois probabilités de FinBERT et du score net $s = p^{+} - p^{-}$. Le score moyen vaut $+0{,}059$ et sa médiane est nulle~: 76~\% des messages sont classés neutres avec une probabilité supérieure à 90~\%, et la classe neutre l'emporte pour 81~\% d'entre eux, ce qui illustre le décalage de domaine discuté à la section~\ref{sec:limites_finbert}.
+
+Une partie des auteurs attribue à son message une étiquette \og haussier \fg{} ou \og baissier \fg{}. Ces étiquettes \textbf{ne sont pas utilisées} pour construire le sentiment~: toute la chaîne d'analyse (chapitres~5 à~7) repose uniquement sur le score produit par le modèle de langage. Elles servent seulement, au chapitre~8, à \emph{mesurer} la qualité de lecture des différents modèles et à ajuster un FinBERT sur le langage de StockTwits.
+
+\subsection{Vérification du fuseau horaire}
+Le jeu de données traité fournit la date et l'heure de chaque message, sans préciser le fuseau horaire~: la conversion de l'heure UTC vers l'heure de New York a été appliquée lors du traitement (chapitre~3), et il faut vérifier qu'elle l'a bien été. Or une erreur de fuseau déplacerait les messages d'une fenêtre à l'autre~: un message écrit à 14h00 UTC, soit juste avant l'ouverture de New York en hiver, serait classé à tort dans la séance. Plutôt que de le supposer, nous avons vérifié le fuseau à partir des données.
+
+L'activité des investisseurs suit les horaires de la Bourse~: elle est forte pendant la séance et faible la nuit. Si les heures sont exprimées à New York, le pic d'activité doit se situer entre 9h30 et 16h00~; si elles sont en UTC, il doit se situer entre 13h30 et 21h00. La figure~\ref{fig:fuseau} montre que 59~\% des messages sont publiés entre 9h00 et 16h00, contre 44~\% entre 13h00 et 21h00, et que l'heure la plus active est 10h00. Un second contrôle confirme ce diagnostic~: seuls 13~\% des messages du samedi sont publiés avant 6h00, ce qui correspond à une plage creuse en heure de New York. Les horodatages du jeu de données traité sont donc bien exprimés en heure de New York~: la conversion a été correctement appliquée, et aucune conversion supplémentaire n'est nécessaire.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.95\linewidth]{media/03_fig_diagnostic_fuseau.png}
+    \caption{Nombre de messages par heure de la journée~: le pic d'activité coïncide avec la séance new-yorkaise}
+    \label{fig:fuseau}
+\end{figure}
+
+\subsection{Rattachement des messages aux jours de Bourse}
+Les messages sont publiés en continu, alors que les prix ne sont définis que les jours de Bourse. Le calendrier de Bourse est déduit des prix eux-mêmes~: une date est un jour de Bourse si au moins un des titres y cote. Ce calendrier exclut automatiquement les week-ends et les jours fériés américains~; il compte 548 jours entre le 2 janvier 2020 et le 4 mars 2022.
+
+Chaque message est ensuite affecté à des fenêtres horaires, définies à l'heure de New York (tableau~\ref{tab:fenetres}). Les fenêtres nocturnes sont rattachées au \emph{prochain jour de Bourse dont l'ouverture suit le message}. Ainsi, un message publié le vendredi à 18h00 ou le samedi à 11h00 appartient à la nuit du lundi, puisque c'est à l'ouverture du lundi que son information peut être intégrée au prix. En conséquence, la nuit du lundi contient en moyenne 1,81 fois plus de messages que celle des autres jours, car elle couvre tout le week-end.
+
+\begin{table}[H]
+    \centering
+    \small
+    \renewcommand{\arraystretch}{1.25}
+    \caption{Fenêtres horaires utilisées pour agréger le sentiment (jour de Bourse $J$)}
+    \label{tab:fenetres}
+    \begin{tabularx}{\linewidth}{>{\raggedright\arraybackslash}p{2.4cm} >{\raggedright\arraybackslash}p{4.6cm} r >{\raggedright\arraybackslash}X}
+        \rowcolor{HeaderBlue}
+        \textcolor{white}{\textbf{Fenêtre}} & \textcolor{white}{\textbf{Période}} & \textcolor{white}{\textbf{Messages}} & \textcolor{white}{\textbf{Rôle}} \\
+        \texttt{overnight}  & 16h00 ($J-1$) -- 00h00 ($J$) & 1\,096\,322 & début de nuit \\
+        \texttt{pre}        & 00h00 -- 9h30 ($J$)           &   619\,328 & fin de nuit \\
+        \texttt{night\_full} & 16h00 ($J-1$) -- 9h30 ($J$)  & 1\,715\,650 & nuit entière \\
+        \texttt{night\_safe} & 16h00 ($J-1$) -- 4h00 ($J$)  & 1\,218\,198 & nuit avant le pré-marché \\
+        \texttt{premkt}     & 4h00 -- 9h30 ($J$)            &   497\,452 & pré-marché \\
+        \texttt{open30}     & 9h30 -- 10h00 ($J$)           &   202\,564 & début de séance \\
+        \texttt{mkt}        & 10h00 -- 16h00 ($J$)          & 1\,793\,119 & séance \\
+        \texttt{post}       & 16h00 -- 24h00 ($J$)          &   825\,168 & après la clôture \\
+    \end{tabularx}
+\end{table}
+
+Deux contrôles valident cette affectation. D'une part, aucun message publié pendant la séance n'est rattaché à une fenêtre nocturne. D'autre part, les comptages sont additifs, message par message~: $\texttt{overnight} + \texttt{pre} = \texttt{night\_full}$ et $\texttt{night\_safe} + \texttt{premkt} = \texttt{night\_full}$.
+
+\subsection{Construction des indicateurs quotidiens}
+Pour chaque couple (titre, jour de Bourse) et pour chaque fenêtre $f$, les scores des $n$ messages de la fenêtre sont résumés par sept statistiques~: le nombre de messages $n$, qui mesure l'attention~; la moyenne des scores $\mu$, qui mesure la direction de l'opinion~; leur écart-type, qui mesure le désaccord~; les premier et neuvième déciles $p_{10}$ et $p_{90}$~; et les probabilités moyennes positive et négative. Par construction, $\mu = \overline{p^{+}} - \overline{p^{-}}$~: ces trois variables ne peuvent donc pas figurer ensemble dans un même modèle. Les statistiques de la fenêtre \texttt{night\_full} sont calculées directement sur l'ensemble de ses messages, car un écart-type ou un décile ne se déduit pas de ceux de deux sous-fenêtres.
+
+Trois transformations complètent ces statistiques~:
+\begin{itemize}
+    \item \textbf{l'attention en logarithme}, $\text{nlog} = \ln(1 + n)$, car le nombre de messages est très asymétrique~;
+    \item \textbf{l'attention anormale}, qui compare l'attention du jour à celle des vingt jours précédents~:
+    \begin{equation}
+        \text{nabn}_{t} = \text{nlog}_{t} - \frac{1}{20}\sum_{k=1}^{20} \text{nlog}_{t-k}~;
+    \end{equation}
+    \item \textbf{la dispersion robuste}, $\text{disp} = p_{90} - p_{10}$, moins sensible aux messages extrêmes que l'écart-type.
+\end{itemize}
+Enfin, le sentiment nocturne est normalisé titre par titre à l'aide d'un score centré réduit sur les vingt jours précédents. Toutes les moyennes glissantes excluent le jour courant~: elles ne contiennent que de l'information passée, conformément à la condition d'adaptation de la section~\ref{sec:cadre_theorique}.
+
+\subsection{Variables de marché et contrôles de qualité}
+Les rendements sont calculés à partir des prix quotidiens, séparément pour chaque titre~: le gap $\text{Open}_t/\text{Close}_{t-1} - 1$, le rendement de séance $\text{Close}_t/\text{Open}_t - 1$ et le rendement quotidien $\text{Close}_t/\text{Close}_{t-1} - 1$. La volatilité réalisée est l'écart-type des rendements quotidiens sur les vingt jours précédents. Trois variables binaires indiquent si chacun de ces rendements est positif.
+
+Le panel final compte \textbf{2\,740 observations} (5 titres $\times$ 548 jours) et 104 variables. Il est équilibré~: chaque titre compte le même nombre de jours. Huit contrôles automatiques ont été vérifiés avant l'export, notamment l'identité $(1 + \text{gap}_t)(1 + r^{\text{séance}}_t) = 1 + r_t$, vérifiée à la précision de la machine ($2 \times 10^{-16}$), et l'identité $\mu = \overline{p^{+}} - \overline{p^{-}}$ sur toutes les fenêtres. Seules 4 nuits sur 2\,740 ne comptent aucun message.
+
+\section{Statistiques descriptives}
+
+\subsection{Les rendements~: une prime nocturne marquée}
+Le tableau~\ref{tab:stats_marche} présente la moyenne et l'écart-type des rendements de chaque titre. Deux faits ressortent. D'abord, les titres n'ont pas la même volatilité~: l'écart-type du gap de Tesla (2,98~\%) est le double de celui d'Amazon (1,42~\%). Un même gap de 2~\% est donc courant pour Tesla et exceptionnel pour Amazon, ce qui impose de comparer chaque titre à sa propre histoire. Ensuite, le gap moyen est positif pour quatre titres sur cinq, et il représente une part importante du rendement quotidien~: 0,40~\% sur 0,53~\% pour Tesla.
+
+\begin{table}[H]
+    \centering
+    \small
+    \renewcommand{\arraystretch}{1.25}
+    \caption{Moyenne et écart-type des rendements quotidiens, en \% (2 janvier 2020 -- 4 mars 2022)}
+    \label{tab:stats_marche}
+    \begin{tabularx}{\linewidth}{>{\raggedright\arraybackslash}X c c c c c}
+        \rowcolor{HeaderBlue}
+        \textcolor{white}{\textbf{Variable}} & \textcolor{white}{\textbf{AAPL}} & \textcolor{white}{\textbf{AMZN}} & \textcolor{white}{\textbf{META}} & \textcolor{white}{\textbf{NVDA}} & \textcolor{white}{\textbf{TSLA}} \\
+        Gap -- moyenne              & 0,066 & 0,124 & $-0{,}025$ & 0,219 & 0,402 \\
+        Gap -- écart-type           & 1,539 & 1,417 & 1,872 & 1,926 & 2,978 \\
+        Séance -- moyenne           & 0,107 & $-0{,}017$ & 0,056 & 0,084 & 0,129 \\
+        Séance -- écart-type        & 1,704 & 1,687 & 1,827 & 2,674 & 3,627 \\
+        Rendement quotidien -- moyenne    & 0,173 & 0,106 & 0,033 & 0,304 & 0,531 \\
+        Rendement quotidien -- écart-type & 2,325 & 2,142 & 2,686 & 3,319 & 4,683 \\
+        Volatilité sur 20 jours -- moyenne & 2,052 & 1,976 & 2,392 & 2,996 & 4,246 \\
+    \end{tabularx}
+\end{table}
+
+La figure~\ref{fig:gap_cumule} représente, pour chaque titre, le rendement total cumulé, le gap cumulé et le sentiment nocturne lissé sur dix jours. Nous traçons le gap cumulé plutôt que le prix~: superposer un prix, qui présente une tendance, et un sentiment, qui n'en présente pas, donne toujours une impression de lien, même en l'absence de relation. Le gap cumulé progresse régulièrement pour la plupart des titres~: détenir une action pendant la nuit a rapporté en moyenne sur la période. C'est la dérive $(\mu - r)$ du modèle de la section~\ref{sec:cadre_theorique}, que toute stratégie acheteuse capte sans aucun signal. Les stratégies fondées sur le sentiment devront donc être comparées à une stratégie passive, et non à un rendement nul.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.92\linewidth]{media/04_fig2_prix_vs_sentiment.png}
+    \caption{Rendement total cumulé, gap cumulé et sentiment nocturne lissé sur 10 jours, par titre}
+    \label{fig:gap_cumule}
+\end{figure}
+
+\subsection{Le volume de messages et le niveau de sentiment}
+Le nombre de messages par nuit varie fortement d'un titre à l'autre~: la médiane est de 1\,138 messages pour Tesla, 571 pour Apple, 260 pour Amazon, 108 pour Meta et 96 pour Nvidia (figure~\ref{fig:densite}). La distribution est très asymétrique~: la plupart des nuits sont calmes, mais certaines comptent plus de dix fois la médiane, par exemple lors des publications de résultats. C'est ce qui justifie l'usage du logarithme du nombre de messages. Même pour les titres les moins commentés, un sentiment moyen calculé sur une centaine de messages reste une estimation précise, puisque son erreur type décroît en $1/\sqrt{n}$.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\linewidth]{media/04_fig1_densite.png}
+    \caption{Distribution du nombre de messages par nuit, par titre (échelle logarithmique)}
+    \label{fig:densite}
+\end{figure}
+
+Le niveau moyen du sentiment nocturne diffère aussi entre les titres~: il vaut 0,163 pour Nvidia contre 0,045 pour Tesla, soit un rapport de 3,6. Cet écart ne signifie pas que les investisseurs préfèrent Nvidia~; il reflète surtout la manière dont chaque communauté s'exprime, les messages sur Tesla étant plus polémiques. Un même niveau de sentiment n'a donc pas la même signification d'un titre à l'autre. Pour cette raison, les analyses qui suivent comparent toujours chaque titre à sa propre histoire (quintiles calculés par titre, corrélations intra-titre, scores centrés réduits).
+
+\section{Localisation du signal dans la journée boursière}
+
+\subsection{Distinguer le prédictif du contemporain}
+Une corrélation entre sentiment et rendement n'a de valeur prédictive que si les messages sont publiés \emph{avant} la formation du rendement. Le tableau~\ref{tab:corr_fenetres} donne la corrélation entre le sentiment moyen de chaque fenêtre et les trois rendements du même jour, en précisant le statut de chaque fenêtre.
+
+\begin{table}[H]
+    \centering
+    \small
+    \renewcommand{\arraystretch}{1.25}
+    \caption{Corrélation entre le sentiment moyen de chaque fenêtre et les rendements du jour $J$ (2\,727 à 2\,736 observations)}
+    \label{tab:corr_fenetres}
+    \begin{tabularx}{\linewidth}{>{\raggedright\arraybackslash}p{2.3cm} c c c >{\raggedright\arraybackslash}X}
+        \rowcolor{HeaderBlue}
+        \textcolor{white}{\textbf{Fenêtre}} & \textcolor{white}{\textbf{Gap}} & \textcolor{white}{\textbf{Séance}} & \textcolor{white}{\textbf{Quotidien}} & \textcolor{white}{\textbf{Statut}} \\
+        \texttt{overnight}   & 0,097 & $-0{,}027$ & 0,042 & antérieure au pré-marché \\
+        \texttt{night\_safe} & 0,106 & $-0{,}023$ & 0,050 & antérieure au pré-marché \\
+        \texttt{night\_full} & 0,157 & $-0{,}010$ & 0,093 & inclut le pré-marché \\
+        \texttt{pre}         & 0,182 & 0,013 & 0,127 & inclut le pré-marché \\
+        \texttt{premkt}      & 0,175 & 0,015 & 0,124 & pendant le pré-marché \\
+        \texttt{open30}      & 0,062 & 0,102 & 0,119 & contemporaine (séance) \\
+        \texttt{mkt}         & 0,059 & 0,203 & 0,193 & contemporaine (séance) \\
+        \texttt{post}        & 0,063 & 0,170 & 0,170 & postérieure (après la clôture) \\
+    \end{tabularx}
+\end{table}
+
+Trois enseignements se dégagent de ce tableau.
+
+\textbf{Premièrement, les corrélations les plus élevées ne sont pas des prévisions.} Le sentiment de la séance (\texttt{mkt}) est corrélé à 0,20 avec le rendement de séance, et celui de la soirée (\texttt{post}) à 0,17. Mais ces messages sont publiés pendant ou après la formation du rendement~: ils décrivent la réaction des investisseurs au mouvement du prix, et non l'inverse. Pour les exploiter, il faudrait connaître à 9h30 des messages écrits l'après-midi. Ces fenêtres sont donc exclues de toute modélisation.
+
+\textbf{Deuxièmement, le sentiment nocturne est associé au gap, pas à la séance.} Toutes les fenêtres nocturnes sont corrélées au gap (de 0,10 à 0,18, toutes significatives avec $p < 10^{-6}$), alors que leur corrélation avec la séance est proche de zéro (de $-0{,}03$ à $0{,}02$, aucune significative). Le rendement quotidien, qui contient le gap, présente une corrélation intermédiaire. C'est le résultat central de ce chapitre~: l'information de la nuit est intégrée au prix d'ouverture, et il n'en reste rien pour la séance.
+
+\textbf{Troisièmement, la corrélation augmente à mesure que l'on se rapproche de l'ouverture}~: elle vaut 0,10 pour le début de nuit et 0,18 pour le pré-marché. Ce gradient peut s'interpréter de deux manières~: soit l'information la plus récente est la plus pertinente, soit les messages du petit matin commentent des mouvements de prix déjà en cours sur le pré-marché. La section suivante permet de trancher.
+
+La figure~\ref{fig:heatmap} présente la matrice de corrélation des variables de sentiment connues avant l'ouverture et des trois rendements. Elle montre aussi une forte corrélation entre les variables explicatives elles-mêmes~: le sentiment moyen, les probabilités positive et négative et l'écart-type d'une même fenêtre sont liés, et les fenêtres \texttt{overnight}, \texttt{pre} et \texttt{night\_full} se recouvrent. Les modèles du chapitre~6 ne devront donc retenir qu'une variable par famille, afin d'éviter la multicolinéarité.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.85\linewidth]{media/04_fig3_heatmap.png}
+    \caption{Matrice de corrélation des variables de sentiment nocturnes et des trois rendements}
+    \label{fig:heatmap}
+\end{figure}
+
+\subsection{Le choix de la coupure nocturne à 4h00}
+Le pré-marché américain ouvre à 4h00~: à partir de cette heure, des transactions ont lieu et le prix d'ouverture commence à se former. Les messages publiés après 4h00 peuvent donc commenter un mouvement de prix déjà visible, ce qui rendrait leur relation avec le gap en partie contemporaine. Pour mesurer cet effet, nous avons calculé la corrélation entre le sentiment cumulé depuis 16h00 et le gap, pour des heures de coupure allant de 18h00 à 9h30. La corrélation est calculée titre par titre (intra-titre), et la corrélation avec la séance sert de contrôle (tableau~\ref{tab:coupures} et figure~\ref{fig:coupures}).
+
+\begin{table}[H]
+    \centering
+    \small
+    \renewcommand{\arraystretch}{1.25}
+    \caption{Corrélation intra-titre entre le sentiment cumulé depuis 16h00 et les rendements, selon l'heure de coupure}
+    \label{tab:coupures}
+    \begin{tabularx}{\linewidth}{>{\raggedright\arraybackslash}X r c c}
+        \rowcolor{HeaderBlue}
+        \textcolor{white}{\textbf{Heure de coupure}} & \textcolor{white}{\textbf{Messages cumulés}} & \textcolor{white}{\textbf{Corrélation gap}} & \textcolor{white}{\textbf{Corrélation séance}} \\
+        18h00  &   641\,715 & 0,052 & $-0{,}007$ \\
+        20h00  &   835\,953 & 0,094 & $-0{,}009$ \\
+        22h00  &   977\,640 & 0,116 & $-0{,}012$ \\
+        minuit & 1\,090\,127 & 0,129 & $-0{,}023$ \\
+        2h00   & 1\,158\,905 & 0,135 & $-0{,}022$ \\
+        \textbf{4h00}   & \textbf{1\,211\,240} & \textbf{0,144} & $\mathbf{-0{,}019}$ \\
+        6h00   & 1\,293\,554 & 0,152 & $-0{,}018$ \\
+        8h00   & 1\,454\,143 & 0,186 & $-0{,}011$ \\
+        9h30   & 1\,708\,692 & 0,212 & $-0{,}003$ \\
+    \end{tabularx}
+\end{table}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\linewidth]{media/03bis_fig_courbe_coupures.png}
+    \caption{Corrélation entre le sentiment nocturne et le gap selon l'heure de coupure (à gauche) et apport de chaque tranche horaire (à droite)}
+    \label{fig:coupures}
+\end{figure}
+
+La courbe se décompose en trois phases. Entre 16h00 et minuit, la corrélation augmente rapidement~: les messages de début de soirée sont très nombreux, notamment après les annonces publiées à la clôture. Entre minuit et 4h00, marché fermé, elle n'augmente presque plus (de 0,129 à 0,144, soit environ 0,004 par heure). Après 4h00, elle repart nettement à la hausse et atteint 0,212 à 9h30, soit un gain d'environ 0,012 par heure, environ 3,3 fois plus rapide. Cette accélération apparaît pour les cinq titres sans exception. La corrélation avec la séance reste, elle, stable et proche de zéro à toutes les heures.
+
+Nous en concluons qu'environ deux tiers (68~\%) de la corrélation observée à 9h30 sont déjà disponibles à 4h00, avant toute transaction, et que le tiers restant (32~\%) provient d'une période où le prix d'ouverture commence à se former. Nous retenons donc \textbf{4h00 comme coupure de la fenêtre nocturne} pour la modélisation~: la fenêtre \texttt{night\_safe} (16h00--4h00) ne contient que de l'information antérieure à toute cotation. Les analyses descriptives qui suivent portent sur la nuit entière (\texttt{night\_full}), qui mesure l'information totale contenue dans le sentiment~; les résultats obtenus doivent donc être lus comme une borne haute.
+
+\section{Analyse par quintiles}
+La corrélation résume une relation par un seul chiffre et suppose qu'elle est linéaire. L'analyse par quintiles ne fait pas cette hypothèse~: pour chaque titre, les jours sont classés selon leur sentiment nocturne et répartis en cinq groupes de même taille, du plus négatif (Q1) au plus positif (Q5). On observe ensuite, dans chaque groupe, la proportion de jours où le gap et la séance sont positifs.
+
+Les quintiles sont calculés \emph{titre par titre}. En les calculant sur l'ensemble des titres, le groupe le plus positif serait composé à 51~\% de jours Nvidia, dont le sentiment moyen est le plus élevé, et le plus négatif à 53~\% de jours Tesla, dont le sentiment moyen est le plus bas. On mesurerait alors une différence entre titres plutôt qu'un effet du sentiment.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.9\linewidth]{media/FIGURE_PRINCIPALE_quintiles.png}
+    \caption{Proportion de jours à rendement positif selon le quintile de sentiment nocturne~: gap d'ouverture et séance (intervalles de confiance à 95~\%)}
+    \label{fig:quintiles}
+\end{figure}
+
+\begin{table}[H]
+    \centering
+    \small
+    \renewcommand{\arraystretch}{1.25}
+    \caption{Rendements selon le quintile de sentiment nocturne (quintiles calculés par titre)}
+    \label{tab:quintiles}
+    \begin{tabularx}{\linewidth}{>{\raggedright\arraybackslash}p{3.1cm} c *{4}{>{\centering\arraybackslash}X}}
+        \rowcolor{HeaderBlue}
+        \textcolor{white}{\textbf{Quintile}} & \textcolor{white}{\textbf{Jours}} & \textcolor{white}{\textbf{Gap moyen (\%)}} & \textcolor{white}{\textbf{Gap positif (\%)}} & \textcolor{white}{\textbf{Séance moy. (\%)}} & \textcolor{white}{\textbf{Séance positive (\%)}} \\
+        Q1 (très négatif) & 549 & $-0{,}717$ & 39,3 & 0,194 & 52,8 \\
+        Q2 & 545 & $-0{,}016$ & 53,9 & $-0{,}018$ & 48,4 \\
+        Q3 & 548 & 0,452 & 63,1 & $-0{,}131$ & 48,2 \\
+        Q4 & 545 & 0,452 & 63,9 & 0,182 & 52,7 \\
+        Q5 (très positif) & 549 & 0,612 & 74,1 & 0,135 & 50,6 \\
+    \end{tabularx}
+\end{table}
+
+La figure~\ref{fig:quintiles} et le tableau~\ref{tab:quintiles} montrent un contraste net. La proportion de gaps positifs passe de 39,3~\% dans le premier quintile à 74,1~\% dans le dernier, soit un écart de près de 35 points, et le gap moyen passe de $-0{,}72~\%$ à $+0{,}61~\%$. La proportion croît à chaque quintile, avec un palier entre Q3 et Q4. Pour la séance, en revanche, la proportion de jours positifs reste comprise entre 48~\% et 53~\% dans tous les quintiles, sans aucune tendance~: l'écart entre Q5 et Q1 n'est que de $-2{,}2$ points et n'est pas significatif (section~\ref{sec:tests_eda}).
+
+La figure~\ref{fig:quintiles_titre} présente la même analyse pour chaque titre séparément. La relation est croissante pour les cinq titres, avec des écarts entre le premier et le dernier quintile compris entre 23,7 points (Meta) et 44,1 points (Tesla). Le résultat n'est donc pas porté par un titre particulier.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.9\linewidth]{media/04_fig4_robustesse_titre.png}
+    \caption{Proportion de gaps positifs par quintile de sentiment nocturne, titre par titre}
+    \label{fig:quintiles_titre}
+\end{figure}
+
+Ce résultat illustre l'efficience des marchés au sens de \textcite{fama1970}~: l'information publique contenue dans les messages de la nuit est intégrée au prix dès l'ouverture, en une seule fois. Il ne constitue pas pour autant une opportunité de profit~: le sentiment de la nuit n'est complet qu'au petit matin, alors qu'une position sur le gap doit être prise la veille à 16h00. La section~\ref{sec:lags_eda} examine précisément ce point.
+
+\section{Tests statistiques}
+\label{sec:tests_eda}
+
+\subsection{Différence de proportions entre les quintiles extrêmes}
+Nous testons d'abord si la proportion de rendements positifs diffère entre le premier et le dernier quintile, à l'aide d'un test de différence de deux proportions (tableau~\ref{tab:ztest}). Chaque groupe compte 549 observations.
+
+\begin{table}[H]
+    \centering
+    \small
+    \renewcommand{\arraystretch}{1.25}
+    \caption{Test de différence de proportions entre le quintile Q5 et le quintile Q1}
+    \label{tab:ztest}
+    \begin{tabularx}{\linewidth}{>{\raggedright\arraybackslash}X c c c c c}
+        \rowcolor{HeaderBlue}
+        \textcolor{white}{\textbf{Rendement}} & \textcolor{white}{\textbf{Q1 (\%)}} & \textcolor{white}{\textbf{Q5 (\%)}} & \textcolor{white}{\textbf{Écart (points)}} & \textcolor{white}{\textbf{Statistique $z$}} & \textcolor{white}{\textbf{$p$-value}} \\
+        Gap        & 39,3 & 74,1 & $+34{,}8$ & 11,63 & $< 10^{-16}$ \\
+        Séance     & 52,8 & 50,6 & $-2{,}2$ & $-0{,}72$ & 0,469 \\
+        Quotidien  & 44,1 & 61,9 & $+17{,}8$ & 5,93 & $3{,}1 \times 10^{-9}$ \\
+    \end{tabularx}
+\end{table}
+
+L'écart est massif et très significatif pour le gap, nul et non significatif pour la séance, et intermédiaire pour le rendement quotidien. Ce dernier résultat est une vérification de cohérence~: le rendement quotidien étant la composition du gap et de la séance, il hérite du signal du gap, atténué par le bruit de la séance.
+
+\subsection{Intervalles de confiance par bootstrap par blocs}
+Le test précédent suppose des observations indépendantes. Ce n'est pas le cas~: le sentiment d'un jour ressemble à celui de la veille, et les cinq titres, tous technologiques, évoluent ensemble. Le nombre effectif d'observations est donc inférieur au nombre apparent, ce qui conduit à des $p$-values trop faibles. Pour en tenir compte, nous estimons l'intervalle de confiance de la corrélation par un \textbf{bootstrap par blocs mobiles}~: au lieu de tirer au hasard des jours isolés, on tire au hasard des blocs de 20 jours consécutifs (1\,000 tirages), ce qui préserve la dépendance temporelle.
+
+\begin{table}[H]
+    \centering
+    \small
+    \renewcommand{\arraystretch}{1.25}
+    \caption{Corrélation entre le sentiment nocturne et les rendements, par titre, avec intervalle de confiance à 95~\% par bootstrap par blocs}
+    \label{tab:bootstrap}
+    \begin{tabularx}{\linewidth}{>{\raggedright\arraybackslash}X c c c c c c}
+        \rowcolor{HeaderBlue}
+        \textcolor{white}{\textbf{Titre}} & \multicolumn{2}{c}{\textcolor{white}{\textbf{Gap}}} & \multicolumn{2}{c}{\textcolor{white}{\textbf{Séance}}} & \multicolumn{2}{c}{\textcolor{white}{\textbf{Quotidien}}} \\
+        \rowcolor{gray!15}
+         & $\rho$ & IC 95~\% & $\rho$ & IC 95~\% & $\rho$ & IC 95~\% \\
+        AAPL & 0,349 & [0,255~; 0,414] & $-0{,}082$ & [$-0{,}149$~; $-0{,}006$] & 0,172 & [0,087~; 0,235] \\
+        AMZN & 0,243 & [0,160~; 0,332] & $-0{,}012$ & [$-0{,}099$~; 0,072] & 0,152 & [0,076~; 0,219] \\
+        META & 0,209 & [0,146~; 0,255] & 0,042 & [$-0{,}030$~; 0,123] & 0,175 & [0,105~; 0,234] \\
+        NVDA & 0,177 & [0,098~; 0,238] & $-0{,}017$ & [$-0{,}078$~; 0,046] & 0,091 & [0,021~; 0,147] \\
+        TSLA & 0,292 & [0,187~; 0,369] & 0,016 & [$-0{,}044$~; 0,084] & 0,198 & [0,113~; 0,287] \\
+    \end{tabularx}
+\end{table}
+
+Le tableau~\ref{tab:bootstrap} confirme le résultat. Pour le gap, la corrélation est comprise entre 0,18 et 0,35 selon les titres, et aucun intervalle de confiance ne contient zéro. Pour la séance, l'intervalle contient zéro pour quatre titres sur cinq~; seul Apple présente une corrélation faiblement négative. Nous vérifions enfin que la relation est monotone~: la corrélation de rang entre le numéro du quintile et la proportion de gaps positifs vaut 1 pour Nvidia et Tesla, 0,9 pour Apple et Amazon, et 0,82 pour Meta. Ce dernier indicateur, calculé sur cinq points seulement, sert à décrire la forme de la relation et non à en établir la significativité.
+
+\section{Structure temporelle et absence de fuite}
+\label{sec:lags_eda}
+Pour vérifier l'alignement temporel des données, nous décalons le sentiment nocturne de $-3$ à $+5$ jours et recalculons sa corrélation avec les rendements du jour $J$ (figure~\ref{fig:lags}). Un décalage positif correspond à un sentiment \emph{passé}, un décalage négatif à un sentiment \emph{futur}.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\linewidth]{media/04_fig4_lags.png}
+    \caption{Corrélation entre le sentiment nocturne décalé et les rendements du jour $J$ (décalage positif~: sentiment passé~; négatif~: sentiment futur)}
+    \label{fig:lags}
+\end{figure}
+
+\begin{table}[H]
+    \centering
+    \small
+    \renewcommand{\arraystretch}{1.25}
+    \caption{Corrélation entre le sentiment nocturne décalé et les rendements du jour $J$}
+    \label{tab:lags}
+    \begin{tabularx}{0.8\linewidth}{>{\raggedright\arraybackslash}X c c c}
+        \rowcolor{HeaderBlue}
+        \textcolor{white}{\textbf{Décalage}} & \textcolor{white}{\textbf{Gap}} & \textcolor{white}{\textbf{Séance}} & \textcolor{white}{\textbf{Quotidien}} \\
+        $-2$ (futur) & 0,030 & 0,026 & 0,038 \\
+        $-1$ (futur) & 0,048 & 0,140 & 0,138 \\
+        \textbf{0}  & \textbf{0,157} & $\mathbf{-0{,}010}$ & \textbf{0,093} \\
+        $+1$ (passé) & $-0{,}010$ & $-0{,}023$ & $-0{,}024$ \\
+        $+2$ (passé) & $-0{,}007$ & $-0{,}005$ & $-0{,}008$ \\
+    \end{tabularx}
+\end{table}
+
+Trois observations valident la construction du panel.
+\begin{itemize}
+    \item \textbf{Au décalage nul}, le sentiment de la nuit est nettement corrélé au gap (0,16). Ce n'est pas une relation contemporaine au sens d'une fuite~: la fenêtre nocturne se ferme à l'ouverture, au moment où le gap se forme.
+    \item \textbf{Le sentiment futur ne prédit pas le gap}~: la corrélation au décalage $-1$ n'est que de 0,05. En revanche, il est corrélé à la séance du jour $J$ (0,14). Ce n'est pas une fuite~: la nuit qui suit le jour $J$ commence à 16h00, après la clôture, et ses messages commentent la séance qui vient de s'achever. La causalité va donc du rendement vers le sentiment, dans le bon sens du temps.
+    \item \textbf{Le sentiment passé ne prédit rien}~: au décalage $+1$, la corrélation avec le gap est nulle ($-0{,}010$). L'information de la nuit est entièrement intégrée à l'ouverture du lendemain et ne persiste pas un jour de plus.
+\end{itemize}
+
+Ce dernier point est essentiel pour la suite. Une stratégie réellement applicable doit prendre sa position à la clôture de la veille, donc avec le sentiment de la nuit précédente (décalage d'un jour, section~\ref{sec:cadre_theorique}). L'analyse exploratoire laisse ainsi prévoir que l'information, très nette au décalage nul, sera difficilement exploitable par un investisseur. Les chapitres~6 et~7 vérifient cette prévision à l'aide de modèles évalués hors échantillon.
+
+\section{Attention nocturne et volatilité}
+Les sections précédentes portent sur la \emph{direction} des rendements. Nous examinons maintenant leur \emph{amplitude}, c'est-à-dire le risque. La question n'est pas de savoir si l'attention est corrélée à la volatilité, ce qui est attendu puisque les journées agitées font parler, mais si elle apporte une information \emph{au-delà de la volatilité passée}.
+
+La variable expliquée est le logarithme de l'amplitude de la séance, $\ln\left((H_t - L_t)/O_t\right)$. Nous estimons par les moindres carrés quatre spécifications emboîtées, avec des effets fixes par titre~: (a) les effets fixes seuls~; (b) avec la volatilité passée, mesurée par l'amplitude de la veille et sa moyenne sur cinq jours~; (c) avec l'attention anormale nocturne~; (d) avec le désaccord nocturne. Toutes les variables explicatives sont connues avant l'ouverture.
+
+\begin{table}[H]
+    \centering
+    \small
+    \renewcommand{\arraystretch}{1.25}
+    \caption{Régressions emboîtées du logarithme de l'amplitude de séance (2\,686 observations)}
+    \label{tab:volatilite}
+    \begin{tabularx}{\linewidth}{>{\raggedright\arraybackslash}p{1.4cm} >{\raggedright\arraybackslash}X c c}
+        \rowcolor{HeaderBlue}
+        \textcolor{white}{\textbf{Spéc.}} & \textcolor{white}{\textbf{Variables explicatives}} & \textcolor{white}{\textbf{$R^{2}$}} & \textcolor{white}{\textbf{Gain de $R^{2}$}} \\
+        (a) & effets fixes par titre & 0,227 & -- \\
+        (b) & (a) + amplitude de la veille et moyenne sur 5 jours & 0,488 & $+0{,}261$ \\
+        (c) & (b) + attention anormale nocturne & 0,511 & $+0{,}023$ \\
+        (d) & (c) + désaccord nocturne (écart-type du sentiment) & 0,511 & $+0{,}000$ \\
+    \end{tabularx}
+
+    \vspace{0.4cm}
+
+    \begin{tabularx}{\linewidth}{>{\raggedright\arraybackslash}X c c c}
+        \rowcolor{HeaderBlue}
+        \textcolor{white}{\textbf{Coefficients de la spécification (d)}} & \textcolor{white}{\textbf{Coefficient}} & \textcolor{white}{\textbf{Statistique $t$}} & \textcolor{white}{\textbf{IC 95~\%}} \\
+        Amplitude de la veille (log)        & 0,231 & 10,16 & [0,186~; 0,275] \\
+        Amplitude moyenne sur 5 jours (log) & 0,486 & 16,37 & [0,428~; 0,544] \\
+        Attention anormale nocturne         & 0,135 & 11,25 & [0,112~; 0,159] \\
+        Désaccord nocturne                  & 0,222 & 1,27  & [$-0{,}121$~; 0,565] \\
+    \end{tabularx}
+\end{table}
+
+Le tableau~\ref{tab:volatilite} montre que la volatilité passée explique à elle seule une grande part de l'amplitude~: le $R^{2}$ passe de 0,227 à 0,488. C'est le regroupement de volatilité, bien connu en finance~: une journée agitée suit souvent une journée agitée. L'attention anormale nocturne ajoute 2,3 points de $R^{2}$ à cette référence déjà élevée. Cet apport est très significatif (test de Fisher emboîté~: $F = 127{,}7$, $p = 6 \times 10^{-29}$) et de signe positif, comme attendu. Son ampleur est interprétable~: une nuit où l'on parle d'un titre $e \approx 2{,}7$ fois plus que d'habitude est suivie d'une séance dont l'amplitude est supérieure d'environ 14~\% ($e^{0{,}135} - 1$). Le désaccord, en revanche, n'ajoute rien (0,03 point de $R^{2}$, spécification (d))~: son coefficient n'est pas significatif ($p = 0{,}21$) une fois l'attention prise en compte. Ce qui annonce une séance agitée, c'est donc avant tout le nombre inhabituel de messages, davantage que la divergence des opinions.
+
+Ce résultat rejoint celui de \textcite{audrino2020}~: l'attention améliore la prévision de la volatilité, avec un gain réel mais modeste. Il présente un intérêt direct pour l'actuariat, dont le cœur est la mesure du risque plutôt que la prévision de la direction des prix. Il fonde le modèle de risque et la Value-at-Risk conditionnelle développés au chapitre~6. Ces régressions sont toutefois estimées sur l'ensemble de l'échantillon~; leur pouvoir prédictif hors échantillon reste à établir.
+
+\section{Stabilité selon les régimes de marché}
+La période 2020--2022 a connu des conditions de marché très différentes. Un signal qui n'apparaîtrait que dans un seul épisode ne serait pas robuste. Nous avons donc découpé la période en cinq régimes et recalculé, dans chacun, la corrélation entre le sentiment nocturne et les rendements (tableau~\ref{tab:regimes} et figure~\ref{fig:regimes}). Les intervalles de confiance sont obtenus par la transformation de Fisher. Ces régimes sont définis \emph{a posteriori}, à des fins uniquement descriptives~; ils ne sont jamais utilisés comme variables dans les modèles, ce qui constituerait une fuite d'information.
+
+\begin{table}[H]
+    \centering
+    \small
+    \renewcommand{\arraystretch}{1.25}
+    \caption{Corrélation entre le sentiment nocturne et les rendements, par régime de marché}
+    \label{tab:regimes}
+    \begin{tabularx}{\linewidth}{>{\raggedright\arraybackslash}X >{\raggedright\arraybackslash}p{3.4cm} c c c c}
+        \rowcolor{HeaderBlue}
+        \textcolor{white}{\textbf{Régime}} & \textcolor{white}{\textbf{Période}} & \textcolor{white}{\textbf{Obs.}} & \textcolor{white}{\textbf{$\rho$ gap}} & \textcolor{white}{\textbf{IC 95~\%}} & \textcolor{white}{\textbf{$\rho$ séance}} \\
+        Krach COVID         & 02/01/20 -- 23/03/20 & 280 & 0,192 & [0,077~; 0,302] & $-0{,}026$ \\
+        Reprise             & 24/03/20 -- 31/12/20 & 985 & 0,058 & [$-0{,}005$~; 0,120] & $-0{,}037$ \\
+        Euphorie des particuliers & 01/01/21 -- 30/06/21 & 620 & 0,157 & [0,080~; 0,233] & 0,024 \\
+        Plateau et rotation & 01/07/21 -- 31/12/21 & 640 & 0,215 & [0,140~; 0,288] & 0,023 \\
+        Resserrement monétaire & 01/01/22 -- 04/03/22 & 211 & 0,281 & [0,152~; 0,401] & $-0{,}071$ \\
+    \end{tabularx}
+\end{table}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.85\linewidth]{media/04_fig5_regimes.png}
+    \caption{Corrélation entre le sentiment nocturne et le gap (barres, IC 95~\%) et la séance (points), par régime de marché}
+    \label{fig:regimes}
+\end{figure}
+
+La corrélation avec le gap est positive dans les cinq régimes et significative dans quatre d'entre eux. Son intensité varie toutefois fortement~: elle est presque nulle pendant la reprise de 2020 (0,06, intervalle de confiance contenant zéro), modérée pendant l'euphorie de 2021 (0,16), et plus forte pendant le krach et les phases de marché plus calmes ou baissières (de 0,19 à 0,28). La corrélation avec la séance reste proche de zéro dans tous les régimes. Le résultat central de ce chapitre n'est donc pas l'artefact d'un épisode particulier, comme la crise sanitaire ou la vague des \og \textit{meme stocks} \fg{}. La variation de son intensité montre toutefois que la relation dépend du contexte de marché, ce qui justifie une évaluation hors échantillon sur plusieurs périodes.
+
+\section{Conclusion}
+Ce quatrième sprint a permis de construire un panel de 2\,740 observations reliant, pour cinq actions et 548 jours de Bourse, le sentiment de 3,7 millions de messages aux rendements. Sa construction repose sur des choix vérifiés à partir des données elles-mêmes~: le fuseau horaire, le calendrier de Bourse et le rattachement de chaque message au jour dont l'ouverture suit sa publication.
+
+L'analyse exploratoire établit quatre résultats. Premièrement, le sentiment nocturne est associé au gap d'ouverture et n'est pas associé au rendement de séance~: l'information de la nuit est intégrée au prix dès l'ouverture, conformément à l'hypothèse d'efficience. Ce contraste est significatif, présent pour les cinq titres et dans quatre des cinq régimes de marché. Il reste toutefois modeste (corrélation de 0,16 sur la nuit entière, 0,14 à 4h00), ce qui reflète en partie la difficulté de FinBERT à lire le langage de StockTwits~; le chapitre~8 montre qu'un modèle mieux adapté renforce ce lien. Deuxièmement, environ deux tiers de cette association sont déjà disponibles à 4h00, avant l'ouverture du pré-marché~; nous retenons donc cette heure comme coupure de la fenêtre nocturne. Troisièmement, le signal ne persiste pas~: le sentiment de la nuit précédente n'a aucun lien avec le gap du lendemain, ce qui laisse prévoir qu'il sera difficile à exploiter par une stratégie prenant position la veille. Quatrièmement, l'attention nocturne anormale apporte une information significative sur l'amplitude de la séance, au-delà de la volatilité passée.
+
+Ces résultats orientent directement la suite du mémoire. Le chapitre suivant formalise ces relations à l'aide de modèles évalués hors échantillon~: un modèle du gap, un modèle de la séance servant de contrôle, et un modèle de risque fondé sur l'attention nocturne.
+

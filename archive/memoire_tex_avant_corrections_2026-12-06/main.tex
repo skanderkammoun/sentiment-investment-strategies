@@ -1,0 +1,803 @@
+\documentclass[12pt,a4paper]{report}
+
+% --- DÉBUT DU PRÉAMBULE ---
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[french]{babel} % OBLIGATOIRE pour un rapport en français
+
+\usepackage[margin=2.5cm, includeheadfoot, headheight=40pt]{geometry}
+\usepackage[section]{placeins}
+\usepackage{pdfpages}
+\usepackage{graphicx}
+\usepackage{float}
+\usepackage{microtype}
+\usepackage{array}
+\usepackage{svg}
+\usepackage{lastpage}
+\usepackage{tikz}
+
+% --- PACKAGES POUR LES TABLEAUX ET COULEURS ---
+\usepackage{tabularx}
+\usepackage{multirow}
+\usepackage[dvipsnames,table,x11names]{xcolor}
+\definecolor{HeaderBlue}{RGB}{31,73,125}
+
+% --- PACKAGES POUR LES MATHÉMATIQUES ---
+\usepackage{amsmath}
+\usepackage{amssymb}
+\usepackage{enumitem}
+
+% --- BIBLIOGRAPHIE (fichier references.bib à placer à côté de ce fichier) ---
+\usepackage[autostyle]{csquotes}
+\usepackage[backend=biber, style=authoryear, maxcitenames=2, uniquelist=false, uniquename=init, giveninits=true]{biblatex}
+\addbibresource{references.bib}
+
+% --- DÉFINITION DES COULEURS ---
+\definecolor{myblue}{RGB}{21, 62, 126}
+\definecolor{HeaderGreen}{RGB}{84,204,150}
+\definecolor{HeaderRed}{RGB}{217,102,102}
+
+% --- RÉGLAGES (Interligne, Alinéa et Espacement) ---
+\usepackage{setspace}
+\setstretch{1.15}
+\setlength{\parindent}{0.5cm}
+\setlength{\parskip}{0.2cm}
+
+% --- DÉBUT DE LA CONFIGURATION DES EN-TÊTES ET PIEDS DE PAGE ---
+\usepackage{fancyhdr}
+
+\pagestyle{fancy}
+\fancyhf{}
+
+\renewcommand{\headrulewidth}{0pt}
+
+% En-tête : logo ESPRIT à gauche, logo IRA à droite.
+% Pied de page : triangles de couleur dans les coins inférieurs (TikZ), numéro de page à droite.
+\definecolor{TriangleBleu}{RGB}{40,57,121}
+\definecolor{TriangleGris}{RGB}{238,240,246}
+\definecolor{TriangleRouge}{RGB}{229,68,47}
+\newcommand{\trianglescoins}{%
+  \begin{tikzpicture}[remember picture, overlay]
+    \fill[TriangleBleu]  (current page.south west) -- ++(1.5cm,0) -- ++(-1.5cm,1.5cm) -- cycle;
+    \fill[TriangleGris]  (current page.south east) -- ++(-3cm,0) -- ++(3cm,3cm) -- cycle;
+    \fill[TriangleRouge] (current page.south east) -- ++(-1.3cm,0) -- ++(1.3cm,1.3cm) -- cycle;
+  \end{tikzpicture}}
+\newcommand{\enteteetpied}{%
+  \fancyhf{}
+  \fancyhead[L]{\includegraphics[height=0.85cm]{media/logo.png}}
+  \fancyhead[R]{\includegraphics[height=0.75cm]{media/logo_ira.png}}
+  \fancyfoot[L]{\trianglescoins}
+  \fancyfoot[R]{\textbf{Page \thepage\ / \pageref{LastPage}}}
+  \renewcommand{\headrulewidth}{0pt}
+  \renewcommand{\footrulewidth}{0pt}}
+\enteteetpied
+\fancypagestyle{plain}{\enteteetpied}
+
+% --- CONFIGURATION DES TABLES ---
+\usepackage{tocloft}
+\renewcommand{\contentsname}{Table des matières}
+\renewcommand{\listfigurename}{Table des figures}
+\renewcommand{\listtablename}{Liste des tableaux}
+
+\setlength{\cftbeforetoctitleskip}{0pt}
+\setlength{\cftbeforeloftitleskip}{0pt}
+\setlength{\cftbeforelottitleskip}{0pt}
+
+\renewcommand{\cfttoctitlefont}{\noindent\Huge\bfseries}
+\renewcommand{\cftloftitlefont}{\noindent\Huge\bfseries}
+\renewcommand{\cftlottitlefont}{\noindent\Huge\bfseries}
+
+\renewcommand{\cftaftertoctitle}{\\[-1ex]\rule{\linewidth}{0.5pt}\vspace{0.5cm}}
+\renewcommand{\cftafterloftitle}{\\[-1ex]\rule{\linewidth}{0.5pt}\vspace{0.5cm}}
+\renewcommand{\cftafterlottitle}{\\[-1ex]\rule{\linewidth}{0.5pt}\vspace{0.5cm}}
+
+\renewcommand{\cftchapleader}{\cftdotfill{\cftdotsep}}
+\renewcommand{\cftchapfont}{\bfseries}
+\renewcommand{\cftchappagefont}{\bfseries}
+
+% --- PERSONNALISATION DES TITRES DE CHAPITRES NATIFS ---
+\usepackage{titlesec}
+\titleformat{\chapter}[block]
+  {\Huge\bfseries}
+  {\thechapter.\ }
+  {0pt}
+  {}
+  [\vspace{-1ex}\rule{\linewidth}{0.5pt}]
+
+\titlespacing*{\chapter}{0pt}{0pt}{0.5cm}
+
+\usepackage{hyperref} % toujours chargé en dernier
+\hypersetup{hidelinks}
+% --- FIN DU PRÉAMBULE ---
+
+\begin{document}
+
+\includepdf[pages={1}]{media/Page_de_garde.pdf}
+
+\pagestyle{fancy}
+\newpage
+
+% --- REMERCIEMENTS ---
+\chapter*{Remerciements}
+\addcontentsline{toc}{chapter}{Remerciements}
+
+Je tiens à exprimer ma profonde gratitude à mon encadrante, \textbf{Madame Amel Hedhli}, pour sa disponibilité, son soutien constant et, surtout, pour la confiance qu'elle m'a accordée dès notre première rencontre.
+
+\vfill
+
+\begin{flushright}
+\Large\textbf{KAMMOUN Skander}
+\end{flushright}
+
+% --- LES TABLES AUTOMATIQUES ---
+\newpage
+\tableofcontents
+
+\newpage
+\listoffigures
+
+\newpage
+\listoftables
+
+% --- INTRODUCTION GÉNÉRALE ---
+\chapter*{Introduction générale}
+\addcontentsline{toc}{chapter}{Introduction générale}
+
+Les marchés financiers connaissent des épisodes de forte volatilité que les modèles de prévision fondés uniquement sur l'historique des prix, des modèles économétriques classiques aux architectures récentes comme les BiLSTM ou les modèles de fondation Chronos, peinent à anticiper. Dans le même temps, une part croissante des investisseurs s'informe et s'exprime sur les réseaux sociaux. Ces messages, publiés en continu, y compris lorsque la Bourse est fermée, constituent une source d'information potentielle sur les anticipations du marché.
+
+La littérature n'apporte pas de réponse tranchée sur la valeur de cette information. Certains travaux mettent en évidence un pouvoir prédictif du sentiment en ligne \parencite{sprenger2014, gu2020}, d'autres n'en trouvent aucun \parencite{kim2014}, et plusieurs résultats ne résistent pas à un test hors échantillon \parencite{lachanski2017}. Surtout, peu d'études vont jusqu'au test économique complet : un signal statistiquement significatif n'a de valeur pour un investisseur que s'il reste rentable une fois les coûts de transaction déduits \parencite{jensen1978}.
+
+Ce mémoire a pour objectif de construire et d'évaluer, de bout en bout, des stratégies d'investissement systématiques fondées sur le sentiment extrait de tweets financiers. La démarche repose sur trois principes : distinguer le rendement de nuit (le \textit{gap} d'ouverture) du rendement de séance, n'utiliser que l'information réellement disponible au moment de la décision grâce à des décalages temporels (\textit{lags}), et exclure toute fuite d'information (\textit{data leakage}) par une séparation stricte des périodes d'entraînement et de test. Il ne s'agit pas de prouver a priori l'efficacité du sentiment, mais de tester rigoureusement si, et à quel horizon, il contient une information exploitable.
+
+Le présent rapport est organisé en plusieurs chapitres~:
+
+\begin{itemize}
+    \item \textbf{Chapitre 1~: Contexte scientifique et état de l'art} \\
+    Cadre général du projet, problématique, objectifs, revue de la littérature et cadre théorique probabiliste (calcul stochastique, modèle de Black \& Scholes) qui fondent notre démarche.
+
+    \item \textbf{Chapitre 2~: Sprint 1 -- Collecte et ingénierie des données} \\
+    Choix de l'univers d'investissement, sources de données financières et textuelles, méthodes de collecte et définition des rendements étudiés.
+
+    \item \textbf{Chapitre 3~: Sprint 2 -- Traitement des données} \\
+    Contrôle des séries financières, harmonisation des horaires et nettoyage des textes adapté à chaque modèle d'analyse de sentiment.
+
+    \item \textbf{Chapitre 4~: Sprint 3 -- Analyse de sentiment (NLP)} \\
+    Approches lexicales (VADER, TextBlob) et modèles de langage spécialisés (FinBERT), choix du modèle utilisé dans la chaîne principale et construction du score de sentiment de chaque message.
+
+    \item \textbf{Chapitre 5~: Sprint 4 -- Analyse exploratoire} \\
+    Localisation du signal dans la journée boursière (nuit ou séance) et stabilité par titre et par régime de marché.
+
+    \item \textbf{Chapitre 6~: Sprint 5 -- Modélisation} \\
+    Modèle du gap d'ouverture, modèle de la séance, modèle de risque et application actuarielle à la Value-at-Risk conditionnelle.
+
+    \item \textbf{Chapitre 7~: Sprint 6 -- Construction des stratégies et backtesting} \\
+    Règles de décision, protocole d'évaluation, performance nette de coûts face aux indices de référence et significativité statistique.
+
+    \item \textbf{Chapitre 8~: Sprint 7 -- Fine-tuning de FinBERT et comparaison des mesures de sentiment} \\
+    Ajustement d'un FinBERT sur les messages de StockTwits à l'aide des étiquettes déclarées par les auteurs, puis comparaison de trois modèles de langue sur l'ensemble de la chaîne, afin de savoir si la faiblesse du signal vient du marché ou de l'outil de mesure.
+\end{itemize}
+
+% --- CHAPITRE 1 ---
+\chapter{Contexte scientifique et état de l'art}
+
+\section{Introduction}
+Dans ce premier chapitre, nous présentons le cadre général de notre projet de recherche ainsi que l'état de l'art qui fonde notre réflexion. Nous décrivons d'abord le cadre du projet, la problématique et les objectifs. Nous exposons ensuite une revue de la littérature scientifique, qui permet de situer notre travail, puis le cadre théorique probabiliste dans lequel s'inscrit notre démarche, avant de présenter la solution proposée.
+
+\section{Cadre général du projet}
+Ce projet de recherche a été réalisé dans le cadre du Master \textit{Actuarial Finance} préparé à ESPRIT (École Supérieure Privée d'Ingénierie et de Technologies, Tunis) en partenariat avec l'Institut du Risque et de l'Assurance (Le Mans Université), sous l'encadrement de Madame Amel Hedhli. Il s'intitule~: \textit{\og Stratégies d'investissement basées sur l'analyse de sentiment des réseaux sociaux \fg{}}. Mon rôle a couvert l'intégralité du cycle de vie de la donnée~: la collecte et le traitement des données financières et textuelles, l'extraction du sentiment, la modélisation prédictive, puis la validation financière par simulation historique (\textit{backtesting}).
+
+\section{Problématique}
+Selon l'hypothèse d'efficience informationnelle des marchés \parencite{fama1970}, toute information publique est rapidement intégrée dans les prix, ce qui devrait rendre impossible la réalisation de profits durables à partir de messages publiés sur les réseaux sociaux. Cette hypothèse laisse néanmoins une place à l'analyse~: entre la clôture de 16h00 et l'ouverture de 9h30, le marché américain est fermé alors que les investisseurs continuent de s'exprimer, et le prix d'ouverture doit absorber en une seule fois l'information accumulée pendant la nuit.
+
+La problématique centrale de cette recherche est donc la suivante~: \textbf{Le sentiment exprimé sur les réseaux sociaux (ici, la plateforme StockTwits) à propos d'une action contient-il une information exploitable --- statistiquement significative, économiquement rentable après coûts et robuste dans le temps --- pour construire une stratégie d'investissement systématique~?}
+
+Cette question se décompose en trois axes, qui structurent l'ensemble du rapport~:
+\begin{enumerate}
+    \item \textbf{Prédictivité~:} le sentiment anticipe-t-il les rendements futurs, ou ne fait-il que refléter l'information déjà intégrée dans les prix~?
+    \item \textbf{Horizon~:} à quel moment le signal est-il exploitable~: à l'ouverture (\textit{gap}), pendant la séance, ou sur plusieurs jours~?
+    \item \textbf{Robustesse~:} le signal résiste-t-il aux coûts de transaction, aux tests statistiques stricts et aux changements de régime de marché~?
+\end{enumerate}
+
+\section{Objectifs du projet}
+L'objectif principal de ce travail est d'évaluer si le sentiment du public, extrait des réseaux sociaux, permet d'anticiper les mouvements et la volatilité des actions étudiées. Il se décline en quatre objectifs opérationnels~:
+\begin{itemize}
+    \item mesurer, hors échantillon, le pouvoir prédictif du sentiment sur les rendements~;
+    \item localiser ce pouvoir prédictif dans la journée boursière (nuit ou séance)~;
+    \item évaluer la rentabilité de stratégies fondées sur ce signal, nettes de coûts, face à des références passives~;
+    \item exploiter l'information sociale dans la mesure du risque, à travers une Value-at-Risk conditionnelle.
+\end{itemize}
+Un objectif critique et transversal à l'ensemble du projet est de garantir la validité scientifique des résultats en assurant une absence totale de fuite de données (\textit{data leakage})~: aucune variable explicative ne doit contenir d'information postérieure à l'instant de la décision \parencite{lopezdeprado2018}.
+
+\section{Étude préalable et état de l'art}
+Afin de positionner notre projet dans son contexte scientifique et technologique, nous avons mené une étude de la littérature portant sur le lien entre le sentiment en ligne et les marchés financiers, puis sur les outils de prédiction et d'analyse de texte. La revue est d'abord organisée selon les trois axes de notre problématique.
+
+\subsection{Prédictivité~: le sentiment annonce-t-il les rendements~?}
+Les premiers travaux portent sur les forums boursiers. \textcite{antweiler2004} montrent que les messages publiés sur ces forums ont un effet statistiquement significatif mais économiquement faible sur les rendements, et un effet plus net sur la volatilité. Sur Twitter, \textcite{sprenger2014} associent le sentiment des messages aux rendements, et le désaccord entre utilisateurs à la volatilité. \textcite{gu2020} montrent que le sentiment Twitter prédit les rendements sans retournement ultérieur, ce qui suggère une information réelle plutôt qu'un simple bruit.
+
+D'autres résultats sont négatifs. Sur 32 millions de messages publiés sur Yahoo!~Finance, \textcite{kim2014} ne trouvent aucune prédiction des rendements~: c'est au contraire le sentiment qui suit les prix passés. La littérature est donc partagée, ce qui justifie un test rigoureux et hors échantillon.
+
+\subsection{Horizon~: à quel moment le signal agit-il~?}
+Plusieurs travaux montrent que le moment de la journée est déterminant. \textcite{berkman2012} établissent que l'attention des investisseurs particuliers fait monter le prix d'ouverture, puis que la séance corrige ce mouvement. \textcite{lou2019} montrent que les rendements de nuit et de séance obéissent à deux logiques distinctes. En intrajournalier, \textcite{renault2017} observe que le sentiment de la première demi-heure de séance prédit le rendement de la dernière. À l'inverse, \textcite{behrendt2018} concluent qu'à haute fréquence, le lien entre tweets et volatilité est économiquement négligeable. Ces résultats justifient de distinguer, dans notre étude, le gap d'ouverture du rendement de séance.
+
+\subsection{Robustesse~: le signal survit-il au hors-échantillon et aux coûts~?}
+La robustesse des résultats constitue la principale faiblesse de ce champ de recherche. Le résultat très cité de \textcite{bollen2011}, selon lequel l'humeur de Twitter prédit le Dow Jones, n'a pas été retrouvé hors de l'échantillon d'origine \parencite{lachanski2017}. \textcite{audrino2020} montrent que l'attention améliore la prévision de la volatilité, mais que le gain reste faible d'un point de vue économique. Plus récemment, \textcite{lopezlira2026} observent une prédictibilité fondée sur les grands modèles de langage qui s'érode rapidement, le ratio de Sharpe de leur stratégie passant de 6,5 à 1,2 entre 2021 et 2024. Enfin, selon la définition de \textcite{jensen1978}, un marché est efficient par rapport à un ensemble d'informations si ces informations ne permettent aucun profit net de coûts~: c'est ce critère que nous retenons pour évaluer nos stratégies.
+
+Le tableau~\ref{tab:etat_art} synthétise ces travaux et les relie à nos résultats.
+
+\begin{table}[H]
+    \centering
+    \small
+    \renewcommand{\arraystretch}{1.25}
+    \caption{Synthèse de l'état de l'art selon les trois axes de la problématique}
+    \label{tab:etat_art}
+    \begin{tabularx}{\linewidth}{>{\raggedright\arraybackslash}p{4.1cm} X}
+        \rowcolor{HeaderBlue}
+        \textcolor{white}{\textbf{Référence}} & \textcolor{white}{\textbf{Résultat principal}} \\
+        \multicolumn{2}{l}{\cellcolor{gray!15}\textbf{Axe 1 -- Prédictivité}} \\
+        \textcite{antweiler2004} & Forums boursiers~: effet faible sur les rendements, net sur la volatilité. \\
+        \textcite{sprenger2014} & Tweets~: sentiment lié aux rendements, désaccord lié à la volatilité. \\
+        \textcite{gu2020} & Le sentiment Twitter prédit les rendements, sans retournement. \\
+        \textcite{kim2014} & 32 millions de messages~: aucune prédiction, le sentiment suit les prix. \\
+        \multicolumn{2}{l}{\textit{Notre étude~: le gap est prévisible (AUC $\approx$ 0,60), la séance ne l'est pas.}} \\
+        \multicolumn{2}{l}{\cellcolor{gray!15}\textbf{Axe 2 -- Horizon}} \\
+        \textcite{berkman2012} & L'attention des particuliers gonfle le prix d'ouverture, puis la séance corrige. \\
+        \textcite{lou2019} & Rendements de nuit et de séance~: deux logiques distinctes. \\
+        \textcite{renault2017} & Le sentiment de la première demi-heure prédit la dernière. \\
+        \textcite{behrendt2018} & En intrajournalier, le lien tweets--volatilité est économiquement négligeable. \\
+        \multicolumn{2}{l}{\textit{Notre étude~: signal concentré sur la nuit, absorbé à l'ouverture.}} \\
+        \multicolumn{2}{l}{\cellcolor{gray!15}\textbf{Axe 3 -- Robustesse}} \\
+        \textcite{bollen2011} ; \textcite{lachanski2017} & L'effet \og humeur Twitter \fg{} disparaît hors de l'échantillon d'origine. \\
+        \textcite{audrino2020} & L'attention améliore la prévision de volatilité, mais le gain reste faible. \\
+        \textcite{lopezlira2026} & Prédictibilité par LLM qui s'érode~: Sharpe de 6,5 à 1,2 (2021--2024). \\
+        \textcite{jensen1978} & Efficience~: aucune information ne donne de profit net de coûts. \\
+        \multicolumn{2}{l}{\textit{Notre étude~: stratégies non rentables après coûts au décalage d'un jour (lag 1).}} \\
+    \end{tabularx}
+\end{table}
+
+\subsection{L'évolution de l'analyse prédictive~: des prix aux modèles de fondation}
+Historiquement, la prédiction boursière reposait sur des modèles statistiques univariés analysant uniquement les prix, tels que les modèles ARIMA et SARIMA, dont les performances se dégradent sur des horizons longs. L'avènement de l'apprentissage profond, par l'intermédiaire des réseaux récurrents comme les LSTM (\textit{Long Short-Term Memory}), a permis de dépasser ces approches classiques, avec une précision rapportée de 78,81~\% pour un réseau LSTM appliqué aux cours de grandes valeurs britanniques \parencite{jishtu2022}. Plus récemment, les modèles de fondation pour séries temporelles, à l'instar de Chronos-2, montrent que les prévisions multivariées (MV) peuvent surpasser les approches univariées (UV) en exploitant les structures communes entre plusieurs actifs \parencite{das2026}.
+
+\subsection{Le NLP financier~: des lexiques aux architectures Transformers}
+La littérature distingue quatre générations d'outils d'analyse de texte financier~: les lexiques, l'apprentissage automatique classique, l'apprentissage profond, puis les grands modèles de langage (LLM). Parmi les approches lexicales, VADER \parencite{hutto2014} est conçu pour les réseaux sociaux~: il tient compte de l'intensité émotionnelle, des majuscules et de la ponctuation. Appliqué à des tweets et combiné à un classifieur SVM, il atteint un F-score de 76,3~\% pour prévoir le sens du cours \parencite{koukaras2022}. Les architectures \textit{Transformer}, telles que FinBERT \parencite{araci2019, huang2023}, dominent aujourd'hui la recherche~: elles interprètent chaque mot selon son contexte, ce qui les rend plus adaptées au vocabulaire financier, même si le sarcasme et l'argot des réseaux sociaux restent difficiles à traiter.
+
+\subsection{Synergie des données et gestion du bruit}
+Les études récentes soulignent l'intérêt de combiner plusieurs types de données. Associer des indicateurs techniques classiques (moyennes mobiles à 5, 10 et 15 jours) au sentiment issu de flux d'actualités RSS fait passer la précision de 64,32~\% à 78,75~\% \parencite{bharathi2017}. Selon la revue systématique de \textcite{zhao2026}, qui porte sur 87 études, les modèles qui combinent les séries de prix et les textes dépassent ceux qui n'utilisent qu'une seule source de 3,2 à 5,8 points de pourcentage de précision directionnelle. La littérature met toutefois en garde contre l'intégration de données trop hétérogènes~: combiner des classes d'actifs très différentes (actions et taux d'intérêt, par exemple) dans un même modèle dégrade les prévisions en ajoutant du bruit plutôt que du signal.
+
+\subsection{Critique de l'existant et positionnement de notre projet}
+Malgré ces avancées, plusieurs limites méthodologiques persistent dans l'évaluation des modèles quantitatifs~:
+\begin{itemize}
+    \item \textbf{Le déséquilibre des classes~:} les actions montent plus souvent qu'elles ne baissent. Sur notre échantillon, une règle naïve qui prévoit toujours une hausse atteint déjà environ 60~\% de bonnes réponses. L'\textit{accuracy} est donc trompeuse~; nous retenons l'aire sous la courbe ROC (AUC), qui ne dépend pas du seuil de décision.
+    \item \textbf{La décomposition des rendements~:} beaucoup d'études mesurent un rendement quotidien global, qui mélange deux périodes de nature différente \parencite{lou2019}~: la nuit, où le marché est fermé, et la séance. Nous mesurons séparément le gap d'ouverture et le rendement de séance $\frac{\text{Close}-\text{Open}}{\text{Open}}$, afin d'identifier précisément à quel moment le sentiment agit.
+    \item \textbf{La fuite de données (\textit{data leakage})~:} les modèles doivent être évalués sur des périodes de test strictement postérieures à leur phase d'entraînement, avec une purge des observations à la frontière et sans mélange aléatoire des données \parencite{lopezdeprado2018}.
+    \item \textbf{L'absence de test économique~:} un signal statistiquement significatif n'est utile que s'il reste rentable après coûts de transaction \parencite{jensen1978}. Un ratio de Sharpe estimé sur peu d'observations est par ailleurs très incertain \parencite{lo2002}.
+\end{itemize}
+
+Face à ces limites, notre travail apporte trois contributions~:
+\begin{enumerate}
+    \item \textbf{Séparer la nuit et la séance}, avec une coupure de la fenêtre nocturne à 4h00 qui exclut l'activité du pré-marché et donc toute fuite d'information.
+    \item \textbf{Aller jusqu'au test économique}~: décalage d'un jour (lag 1), coûts de transaction et correction pour tests multiples.
+    \item \textbf{Proposer une application actuarielle}~: une Value-at-Risk pilotée par l'attention nocturne.
+\end{enumerate}
+
+\section{Cadre théorique : modélisation probabiliste du marché}
+\label{sec:cadre_theorique}
+
+Cette section fixe le cadre mathématique dans lequel s'inscrit notre étude. Elle s'appuie sur les outils du calcul stochastique et sur le modèle de Black \& Scholes \parencite{bachelier1900, black1973, shreve2004, matoussi2025}. L'objectif n'est pas de valoriser des produits dérivés, mais d'utiliser ce cadre pour formuler précisément trois éléments de notre démarche~: ce que signifie l'absence de fuite d'information, ce que prédit la théorie en l'absence de signal exploitable, et quelles hypothèses du modèle notre étude met à l'épreuve.
+
+\subsection{Espace probabilisé filtré et information disponible}
+
+On se place sur un espace probabilisé $(\Omega, \mathcal{F}, \mathbb{P})$, où $\Omega$ représente l'ensemble des états possibles du marché et $\mathbb{P}$ la probabilité historique, c'est-à-dire la probabilité réelle de survenance des états. L'information est modélisée par une \textbf{filtration} $(\mathcal{F}_t)_{t \geqslant 0}$, famille croissante de tribus~: $\mathcal{F}_s \subset \mathcal{F}_t$ pour $s \leqslant t$. La tribu $\mathcal{F}_t$ représente l'information disponible à la date $t$~; elle ne peut qu'augmenter avec le temps.
+
+Un processus $(X_t)$ est dit \textbf{adapté} à la filtration si, pour tout $t$, la variable $X_t$ est $\mathcal{F}_t$-mesurable, c'est-à-dire connue à la date $t$. Cette notion formalise directement l'exigence d'absence de fuite d'information~: une variable utilisée pour prendre une décision à la date $t$ doit être adaptée à la filtration de l'investisseur.
+
+Notre étude fait intervenir deux filtrations. Notons $S_{i,t}$ le prix de l'action $i$ à la date $t$.
+\begin{itemize}
+    \item La \textbf{filtration des prix}, $\mathcal{F}^{S}_t = \sigma\left(S_{i,u},\ u \leqslant t,\ i = 1,\dots,5\right)$, contient uniquement l'historique des cotations. C'est la filtration du modèle de Black \& Scholes, dans lequel toute l'information provient des prix.
+    \item La \textbf{filtration élargie}, $\mathcal{G}_t = \mathcal{F}^{S}_t \vee \sigma\left(\text{messages publiés jusqu'à } t\right)$, contient en plus l'ensemble des messages publiés sur les réseaux sociaux. Par construction, $\mathcal{F}^{S}_t \subset \mathcal{G}_t$.
+\end{itemize}
+
+Ces deux filtrations évoluent différemment pendant la nuit. Entre la clôture et l'ouverture, aucune transaction n'a lieu~: la filtration des prix $\mathcal{F}^{S}$ n'évolue plus, alors que la filtration élargie $\mathcal{G}$ continue de s'enrichir des messages publiés. Notre question de recherche peut alors s'énoncer ainsi~: \emph{l'information supplémentaire contenue dans $\mathcal{G}$ permet-elle de prévoir les rendements, et à quel moment cette information devient-elle exploitable~?}
+
+Pour chaque jour de Bourse $t$, nous distinguons quatre instants, exprimés en heure de New York~: la clôture de la veille $\tau^{c}_{t-1}$ (16h00), la coupure nocturne $\tau^{n}_{t}$ (4h00), l'ouverture $\tau^{o}_{t}$ (9h30) et la clôture $\tau^{c}_{t}$ (16h00). On a $\tau^{c}_{t-1} < \tau^{n}_{t} < \tau^{o}_{t} < \tau^{c}_{t}$ et donc, pour la filtration élargie, $\mathcal{G}_{\tau^{c}_{t-1}} \subset \mathcal{G}_{\tau^{n}_{t}} \subset \mathcal{G}_{\tau^{o}_{t}}$.
+
+\subsection{Dynamique des prix : le modèle de Black \& Scholes}
+
+Le modèle de référence repose sur cinq hypothèses de marché~: les actifs sont divisibles à l'infini~; le marché est liquide~; la vente à découvert est autorisée~; les échanges ont lieu sans coûts de transaction~; on emprunte et on prête au même taux constant $r$.
+
+Le marché comprend un actif sans risque, de valeur $S^{0}_t = e^{rt}$, et un actif risqué dont le prix suit l'équation différentielle stochastique~:
+\begin{equation}
+    dS_t = S_t\left(\mu\, dt + \sigma\, dW_t\right),
+    \label{eq:bs}
+\end{equation}
+où $(W_t)$ est un mouvement brownien standard sous $\mathbb{P}$, $\mu$ le rendement espéré et $\sigma > 0$ la volatilité, supposés constants. Le mouvement brownien modélise l'aléa du marché~: ses accroissements sont indépendants du passé et gaussiens, $W_t - W_s \sim \mathcal{N}(0, t-s)$ pour $s \leqslant t$.
+
+L'application de la formule d'Itô à la fonction $\ln$ donne $d(\ln S_t) = \left(\mu - \frac{\sigma^2}{2}\right) dt + \sigma\, dW_t$, et donc la solution explicite~:
+\begin{equation}
+    S_t = S_0 \exp\left(\left(\mu - \frac{\sigma^{2}}{2}\right)t + \sigma W_t\right).
+\end{equation}
+Le terme $-\sigma^2/2$, qui provient de la variation quadratique du mouvement brownien ($\langle W \rangle_t = t$), explique l'écart entre la moyenne arithmétique et la moyenne géométrique des rendements~: il est d'autant plus important que l'actif est volatil, ce qui concerne particulièrement Tesla et Nvidia dans notre échantillon.
+
+\paragraph{Décomposition du rendement quotidien.} Le log-rendement d'une journée se décompose en deux accroissements sur des intervalles disjoints~:
+\begin{equation}
+    \ln\frac{S_{\tau^{c}_{t}}}{S_{\tau^{c}_{t-1}}}
+    = \underbrace{\ln\frac{S_{\tau^{o}_{t}}}{S_{\tau^{c}_{t-1}}}}_{\text{gap (nuit)}}
+    + \underbrace{\ln\frac{S_{\tau^{c}_{t}}}{S_{\tau^{o}_{t}}}}_{\text{séance}} .
+    \label{eq:decomposition}
+\end{equation}
+Dans le modèle de Black \& Scholes, ces deux termes sont des accroissements du mouvement brownien sur des intervalles disjoints. Ils sont donc \textbf{gaussiens, indépendants entre eux et indépendants du passé}. Il en découle deux prédictions, qui constituent l'hypothèse nulle de notre étude~: aucune information disponible avant l'ouverture ne permet de prévoir la séance, et, à l'intérieur de la filtration des prix, aucune information passée ne permet de prévoir le gap au-delà de sa dérive moyenne.
+
+\subsection{Martingales, prime de risque et efficience des marchés}
+
+Un processus adapté et intégrable $(M_t)$ est une \textbf{martingale} si $\mathbb{E}\left[M_t \mid \mathcal{F}_s\right] = M_s$ pour tout $s \leqslant t$. Une martingale modélise un jeu équitable~: la meilleure prévision de sa valeur future est sa valeur présente, et son espérance est constante, $\mathbb{E}[M_t] = \mathbb{E}[M_0]$. Une sur-martingale ($\mathbb{E}[M_t \mid \mathcal{F}_s] \leqslant M_s$) modélise un jeu perdant.
+
+Le prix actualisé $\widetilde{S}_t = e^{-rt} S_t$ vérifie, sous la probabilité historique~:
+\begin{equation}
+    d\widetilde{S}_t = \widetilde{S}_t\left((\mu - r)\, dt + \sigma\, dW_t\right).
+\end{equation}
+Il n'est donc pas une martingale sous $\mathbb{P}$~: il possède une dérive $(\mu - r)$, qui rémunère le risque supporté par l'investisseur. La quantité
+\begin{equation}
+    \lambda = \frac{\mu - r}{\sigma}
+\end{equation}
+est la \textbf{prime de risque} du modèle. Elle correspond exactement au \textbf{ratio de Sharpe} de l'actif~: le rendement excédentaire par unité de risque. Le théorème de Girsanov permet de construire une probabilité $\widehat{\mathbb{P}}$, équivalente à $\mathbb{P}$, sous laquelle $\widetilde{S}$ est une martingale~; cette probabilité risque neutre sert à la valorisation des produits dérivés. Notre étude se place au contraire \textbf{sous la probabilité historique} $\mathbb{P}$, car elle teste une prévisibilité réelle des rendements.
+
+Cette distinction a une conséquence directe pour l'interprétation de nos résultats~: une stratégie qui achète systématiquement un actif gagne en moyenne la dérive $(\mu - r)$, même sans aucun signal. La performance d'une stratégie fondée sur le sentiment doit donc être comparée à celle d'une référence passive (\textit{Buy \& Hold}), dont le ratio de Sharpe estime précisément la prime de risque $\lambda$.
+
+\paragraph{Absence d'opportunité d'arbitrage et efficience.} Un \textbf{arbitrage} est une stratégie autofinançante de valeur initiale nulle, dont la valeur finale est positive et strictement positive avec une probabilité non nulle~: $X_0 = 0$, $X_T \geqslant 0$ et $\mathbb{P}(X_T > 0) > 0$. L'hypothèse d'absence d'opportunité d'arbitrage (AOA) exclut ces gains sans risque. Les stratégies étudiées dans ce mémoire ne sont pas des arbitrages~: elles peuvent perdre de l'argent. La notion pertinente pour les évaluer est l'efficience au sens de \textcite{jensen1978}, qui étend l'AOA aux coûts de transaction et aux gains en espérance~: un marché est efficient par rapport à un ensemble d'informations si aucune stratégie fondée sur ces informations ne dégage de profit économique, net de coûts et ajusté du risque.
+
+En termes probabilistes, l'efficience par rapport à la filtration élargie $\mathcal{G}$ signifie que le rendement excédentaire, une fois retirée la prime de risque, est imprévisible~:
+\begin{equation}
+    \mathbb{E}\left[\, r_{t+1} - m \mid \mathcal{G}_t \,\right] = 0,
+    \label{eq:efficience}
+\end{equation}
+où $r_{t+1}$ désigne le rendement de la période suivante et $m$ sa dérive moyenne. Les deux premiers axes de notre problématique, la prédictivité et l'horizon, testent cette propriété, séparément pour le gap et pour la séance, et pour différentes dates de décision.
+
+\subsection{Stratégies de trading et intégrale stochastique}
+
+\paragraph{Portefeuille autofinançant.} Une stratégie détient, à chaque instant, une quantité $\varphi^{0}_t$ d'actif sans risque et une quantité $\varphi_t$ d'actif risqué. Elle est \textbf{autofinançante} si sa valeur ne varie qu'en raison des variations de prix, sans apport ni retrait d'argent~:
+\begin{equation}
+    dX_t = \varphi^{0}_t\, dS^{0}_t + \varphi_t\, dS_t,
+    \qquad \text{soit, en valeur actualisée,} \qquad
+    \widetilde{X}_t = x + \int_0^t \varphi_u\, d\widetilde{S}_u .
+\end{equation}
+
+\paragraph{La condition d'adaptation.} Le gain d'une stratégie est une \textbf{intégrale stochastique}, définie comme la limite des sommes
+\begin{equation}
+    \int_0^T \varphi_u\, dS_u = \lim_{n \to \infty} \sum_{i=0}^{n-1} \varphi_{t_i}\left(S_{t_{i+1}} - S_{t_i}\right).
+\end{equation}
+Deux conditions sont essentielles dans la construction de l'intégrale d'Itô~: la quantité $\varphi$ doit être \textbf{adaptée}, et elle est évaluée \textbf{au début} de chaque intervalle ($\varphi_{t_i}$ et non $\varphi_{t_{i+1}}$). Autrement dit, la position est choisie avec l'information disponible avant la variation de prix qu'elle subit.
+
+L'exemple de l'intégrale $\int_0^T W_u\, dW_u$ montre ce qui se produit lorsque cette règle n'est pas respectée. Si l'on évalue l'intégrant à la fin de chaque intervalle, c'est-à-dire avec une information postérieure, l'écart entre les deux approximations vaut
+\begin{equation}
+    \sum_{i=0}^{n-1} W_{t_{i+1}}\left(W_{t_{i+1}} - W_{t_i}\right)
+    - \sum_{i=0}^{n-1} W_{t_{i}}\left(W_{t_{i+1}} - W_{t_i}\right)
+    = \sum_{i=0}^{n-1} \left(W_{t_{i+1}} - W_{t_i}\right)^{2}
+    \xrightarrow[n \to \infty]{\mathcal{L}^2} T .
+\end{equation}
+Utiliser l'information future crée donc un gain artificiel, égal à la variation quadratique du processus. C'est exactement le mécanisme d'une fuite d'information dans un backtest~: une stratégie qui \og voit \fg{} le rendement qu'elle est censée prédire affiche une performance fictive.
+
+\paragraph{Traduction dans notre backtest.} Nos stratégies sont évaluées en temps discret, avec un pas d'un jour de Bourse. Pour chaque titre $i$, le poids $w_{i,t}$ détenu pendant la nuit précédant le jour $t$ est appliqué au gap $r^{\text{gap}}_{i,t}$. Le gain quotidien, net de coûts, s'écrit~:
+\begin{equation}
+    \text{P\&L}_t = \sum_{i=1}^{5} w_{i,t}\, r^{\text{gap}}_{i,t} \;-\; c \sum_{i=1}^{5} \left| w_{i,t} - w_{i,t-1} \right|,
+    \qquad \text{avec} \quad \sum_{i=1}^{5} |w_{i,t}| = 1,
+    \label{eq:pnl}
+\end{equation}
+où $c$ est le coût de transaction par unité échangée (5, 10 ou 20 points de base). La somme $\sum_i w_{i,t}\, r^{\text{gap}}_{i,t}$ est la version discrète de l'intégrale stochastique $\int \varphi\, dS$, et la contrainte de normalisation traduit la condition d'autofinancement~: le capital est entièrement réalloué chaque jour, sans apport ni retrait.
+
+Pour que la position soit réellement prenable, elle doit être ouverte à la clôture de la veille. Le poids $w_{i,t}$ doit donc être $\mathcal{G}_{\tau^{c}_{t-1}}$-mesurable~:
+\begin{itemize}
+    \item au \textbf{décalage nul} (lag 0), la prédiction utilise les messages publiés jusqu'à $\tau^{n}_{t}$~: elle est $\mathcal{G}_{\tau^{n}_{t}}$-mesurable, mais pas $\mathcal{G}_{\tau^{c}_{t-1}}$-mesurable. Elle mesure l'information contenue dans le sentiment, mais ne correspond à aucune stratégie réalisable~;
+    \item au \textbf{décalage d'un jour} (lag 1), la position repose sur la prédiction calculée la veille~: elle est $\mathcal{G}_{\tau^{c}_{t-1}}$-mesurable, et correspond à l'intégrale d'Itô \og correcte \fg{}.
+\end{itemize}
+L'écart entre les performances obtenues au lag 0 et au lag 1 mesure donc la part du pouvoir prédictif qui n'est pas accessible à un investisseur.
+
+\paragraph{Conséquences de la propriété de martingale.} L'intégrale stochastique d'un processus adapté, de carré intégrable, par rapport à une martingale est elle-même une martingale~; en particulier, son espérance est nulle. Si le rendement excédentaire est imprévisible par rapport à la filtration de décision (équation~\eqref{eq:efficience}), aucune stratégie adaptée ne peut donc dégager de gain espéré au-delà de la prime de risque. En présence de coûts de transaction ($c > 0$), le second terme de l'équation~\eqref{eq:pnl} rend l'espérance du gain strictement négative~: la valeur de la stratégie devient une sur-martingale, c'est-à-dire un \og jeu perdant \fg{}. Cette prédiction théorique sert de référence pour l'interprétation de nos résultats de backtest.
+
+\paragraph{Isométrie d'Itô et dimensionnement des positions.} La variance du gain d'une stratégie est donnée par la propriété d'isométrie~:
+\begin{equation}
+    \mathbb{E}\left[\left(\int_0^t \varphi_u\, dS_u - \int_0^t \varphi_u\, \mu S_u\, du \right)^{2}\right]
+    = \mathbb{E}\left[\int_0^t \varphi_u^{2}\, \sigma^{2} S_u^{2}\, du\right].
+\end{equation}
+Le risque apporté par une position est donc proportionnel au produit $\varphi \sigma$. Une stratégie qui choisit des positions inversement proportionnelles à la volatilité égalise la contribution de chaque titre au risque total~: c'est le principe de la stratégie \og ajustée au risque \fg{} étudiée au chapitre~7.
+
+\subsection{Volatilité et mesure du risque}
+
+\paragraph{Variation quadratique et volatilité réalisée.} Pour le log-prix, la variation quadratique vaut $\langle \ln S \rangle_t = \sigma^{2} t$~: la somme des carrés des rendements sur une période converge vers la variance intégrée. Les mesures de volatilité réalisée utilisées dans ce mémoire, comme l'écart-type des rendements sur 20 jours ou l'amplitude de la séance $\ln\left(\frac{H_t - L_t}{O_t}\right)$, sont des estimateurs empiriques de cette quantité.
+
+\paragraph{Une volatilité variable et prévisible.} Le modèle de Black \& Scholes suppose une volatilité $\sigma$ constante. Le modèle de risque M3, présenté au chapitre~6, teste au contraire l'hypothèse d'une volatilité qui varie dans le temps et qui dépend en partie de l'attention et du désaccord exprimés pendant la nuit. Sa spécification, qui fait dépendre le logarithme de l'amplitude de ses valeurs passées et des variables d'attention, peut s'interpréter comme la discrétisation d'un processus d'Ornstein--Uhlenbeck à retour vers une moyenne qui dépend de l'attention~:
+\begin{equation}
+    dh_t = -a\left(h_t - m - \beta A_t\right) dt + \eta\, dB_t,
+\end{equation}
+où $h_t$ désigne le logarithme de la volatilité, $A_t$ l'attention nocturne, $a > 0$ la vitesse de retour à la moyenne et $B$ un mouvement brownien. Cette écriture fournit une interprétation en temps continu du modèle, et non la spécification estimée.
+
+\paragraph{Value-at-Risk conditionnelle.} Si le rendement quotidien est gaussien, de moyenne $\mu_t$ et de volatilité $\sigma_t$, la Value-at-Risk au niveau $\alpha$ s'écrit $\text{VaR}_{\alpha,t} = -\mu_t + z_{1-\alpha}\, \sigma_t$, où $z_{1-\alpha}$ est le quantile d'ordre $1-\alpha$ de la loi normale centrée réduite. La VaR conditionnelle remplace la volatilité constante du modèle par la volatilité $\widehat{\sigma}_t$ prévue par M3 à partir de l'information disponible avant l'ouverture.
+
+La qualité d'une VaR se vérifie à l'aide de la suite des dépassements $I_t = \mathbf{1}_{\{r_t < -\text{VaR}_{\alpha,t}\}}$. Si la VaR est correctement spécifiée, $\mathbb{E}\left[I_t \mid \mathcal{G}_{t-1}\right] = \alpha$~: la suite $(I_t - \alpha)$ est une suite de différences de martingale. Le test de \textcite{kupiec1995} vérifie que la fréquence des dépassements est égale à $\alpha$ (couverture non conditionnelle), et celui de \textcite{christoffersen1998} vérifie que les dépassements ne sont pas regroupés dans le temps (indépendance).
+
+\subsection{Synthèse : hypothèses du modèle et positionnement de l'étude}
+
+Le tableau~\ref{tab:hypotheses} résume les hypothèses du modèle théorique et la manière dont notre étude les conserve ou les met à l'épreuve.
+
+\begin{table}[H]
+    \centering
+    \small
+    \renewcommand{\arraystretch}{1.3}
+    \caption{Hypothèses du modèle de Black \& Scholes et traitement dans notre étude}
+    \label{tab:hypotheses}
+    \begin{tabularx}{\linewidth}{>{\raggedright\arraybackslash}p{3.4cm} >{\raggedright\arraybackslash}X >{\raggedright\arraybackslash}X}
+        \rowcolor{HeaderBlue}
+        \textcolor{white}{\textbf{Hypothèse}} & \textcolor{white}{\textbf{Modèle théorique}} & \textcolor{white}{\textbf{Notre étude}} \\
+        Information & Filtration des prix $\mathcal{F}^{S}$ & Filtration élargie $\mathcal{G}$ (prix et messages) \\
+        Probabilité & Risque neutre $\widehat{\mathbb{P}}$ pour la valorisation & Historique $\mathbb{P}$, pour tester la prévisibilité \\
+        Temps & Continu & Discret, pas d'un jour de Bourse \\
+        Coûts de transaction & Nuls & 5, 10 et 20 points de base \\
+        Vente à découvert & Autorisée & Utilisée par les stratégies long/short \\
+        Volatilité & Constante & Variable, prévue par l'attention (modèle M3) \\
+        Rendements & Gaussiens, accroissements indépendants & Hypothèse testée~: prévisibilité du gap et de la séance \\
+    \end{tabularx}
+\end{table}
+
+Ce cadre permet de lire l'ensemble de nos résultats dans un même langage~: la prévisibilité mesurée au lag 0 porte sur la filtration élargie à un instant où aucune position ne peut encore être prise, tandis que la performance des stratégies au lag 1 teste la propriété de martingale par rapport à la filtration de décision, en présence de coûts de transaction.
+
+\section{Proposition de la solution}
+Pour répondre à la problématique, notre étude propose une architecture prédictive rigoureuse, construite pour exclure toute fuite de données. Le modèle évalue l'impact du sentiment sur trois cibles financières et temporelles distinctes~:
+
+\begin{enumerate}
+    \item \textbf{Le gap à l'ouverture (\textit{overnight gap})~:} le système prédit le sens du saut de prix à l'ouverture du jour $J$ à partir du seul sentiment des messages publiés pendant la nuit précédente, entre la clôture de 16h00 (jour $J-1$) et 4h00 du matin (jour $J$).
+    \item \textbf{Le rendement intra-journalier (\textit{intraday return})~:} le modèle évalue si le sentiment, combiné aux indicateurs de marché, permet de prévoir la variation du prix pendant la séance. Cette cible joue le rôle de contrôle~: si le marché intègre l'information dès l'ouverture, aucun pouvoir prédictif ne doit subsister en séance.
+    \item \textbf{La volatilité et l'évaluation du risque~:} le modèle mesure l'effet de l'attention et du désaccord nocturnes sur l'amplitude de la séance, puis les intègre dans une Value-at-Risk conditionnelle, évaluée par les tests de couverture usuels.
+\end{enumerate}
+
+Les prédictions sont ensuite traduites en stratégies de \textit{trading}. Pour qu'une position puisse réellement être prise, elle est décidée avec la prédiction disponible la veille (décalage d'un jour, ou \textit{lag effect}). Les stratégies sont évaluées nettes de coûts de transaction, face au simple achat des titres (\textit{Buy \& Hold}) et à l'ETF SPY. Cette approche, associée à l'utilisation d'un modèle \textit{Transformer} spécialisé en finance (FinBERT), vise à fournir une évaluation à la fois originale et académiquement robuste de la valeur économique du sentiment.
+
+
+% --- CHAPITRE 2 ---
+\chapter{Sprint 1 : Collecte et ingénierie des données}
+
+\section{Introduction}
+Ce chapitre est consacré au premier sprint de notre projet, dont l'enjeu est la collecte et l'acquisition des données brutes. L'objectif de cette phase est de constituer une base de données hybride, regroupant à la fois des séries temporelles financières (prix, volumes, rendements) et des flux textuels (réseaux sociaux, presse économique). Compte tenu du volume de ces informations, nous abordons également la mise en place d'une architecture de stockage et de versionnage à l'aide de l'outil DVC (\textit{Data Version Control}).
+
+\section{Objectifs du sprint}
+Au cours de ce sprint, notre objectif principal est de définir précisément notre univers d'investissement, d'identifier les sources d'information les plus fiables et de surmonter les contraintes techniques liées à l'extraction de données.
+
+Conformément à notre cahier des charges, ce sprint s'articule autour des missions suivantes~:
+\begin{itemize}
+    \item \textbf{Identification des actifs cibles~:} définir le périmètre d'étude en sélectionnant les actifs (actions, indices, ETF) les plus pertinents pour l'analyse de sentiment.
+    \item \textbf{Acquisition des données financières~:} identifier et automatiser l'extraction des données de marché (prix d'ouverture et de clôture, volumes) via des API spécialisées telles que Yahoo Finance.
+    \item \textbf{Acquisition des données textuelles~:} cibler les sources d'opinion des investisseurs particuliers et des institutions, incluant les réseaux sociaux (Twitter/X, StockTwits, Reddit) et l'actualité financière.
+    \item \textbf{Gestion des restrictions d'accès~:} mettre en place des solutions alternatives face aux limites d'extraction imposées par certaines plateformes (notamment les restrictions récentes de Twitter/X), en exploitant des jeux de données publics.
+    \item \textbf{Stockage et versionnage~:} assurer la sauvegarde, la traçabilité et le versionnage des ensembles de données volumineux grâce à l'outil DVC, garantissant ainsi un environnement de recherche reproductible.
+\end{itemize}
+
+\section{Sélection de l'univers d'investissement}
+La première étape de notre collecte consiste à définir le périmètre des actifs financiers étudiés. Ce choix repose sur trois critères~: la liquidité, la volatilité et la disponibilité des données textuelles.
+
+\subsection{Identification des actifs cibles}
+Pour garantir la pertinence de notre analyse de sentiment, nous avons ciblé un panel restreint d'entreprises technologiques américaines à très forte capitalisation boursière. Ces entreprises génèrent un flux d'actualités constant et suscitent de nombreuses discussions sur les réseaux sociaux, ce qui offre un corpus textuel suffisamment riche pour chaque jour de Bourse. Notre étude porte sur les cinq actifs suivants, sur la période 2020--2022~:
+\begin{itemize}
+    \item \textbf{Apple (AAPL)~:} fabricant d'électronique grand public et de services numériques, l'une des premières capitalisations mondiales sur la période étudiée.
+    \item \textbf{Amazon (AMZN)~:} leader mondial du commerce en ligne et de l'informatique en nuage (\textit{cloud computing}), dont les annonces stratégiques influencent fortement le marché.
+    \item \textbf{Meta Platforms (META)~:} maison mère de réseaux sociaux majeurs (Facebook, Instagram, WhatsApp), dont le modèle économique est très sensible à l'opinion publique et aux évolutions réglementaires.
+    \item \textbf{Nvidia (NVDA)~:} concepteur de processeurs graphiques (GPU), devenu un acteur central du calcul pour l'intelligence artificielle, caractérisé par une forte croissance et une volatilité boursière élevée.
+    \item \textbf{Tesla (TSLA)~:} constructeur automobile et entreprise technologique, connu pour sa volatilité extrême et sa forte sensibilité aux déclarations de son dirigeant et aux rumeurs sur les réseaux sociaux.
+\end{itemize}
+
+\subsection{Justification de l'exclusion des marchés boursiers africains}
+Même s'il aurait été intéressant d'appliquer notre démarche aux marchés financiers africains, une étude de faisabilité nous a conduits à écarter cette option, pour trois raisons scientifiques et structurelles~:
+
+\begin{enumerate}
+    \item \textbf{Le déficit de données textuelles (\textit{data sparsity})~:} sur le marché américain, des dizaines de milliers de tweets et d'articles sont publiés chaque jour sur des actions comme Tesla ou Apple. L'actualité financière consacrée aux actions africaines est beaucoup plus rare, et les investisseurs particuliers locaux utilisent peu des plateformes comme Twitter ou StockTwits pour discuter de leurs positions. Sans ce flux régulier, nos modèles ne disposeraient pas de la matière première nécessaire.
+
+    \item \textbf{La liquidité et la vitesse d'intégration de l'information~:} le marché américain est très liquide~; une information publique y est intégrée dans les prix très rapidement, notamment par les algorithmes de négociation. De nombreuses places boursières africaines ou émergentes sont moins liquides~: une information peut y mettre plusieurs jours à se refléter dans les cours, ce qui rend l'identification statistique d'un lien entre sentiment et prix beaucoup plus fragile.
+
+    \item \textbf{La barrière linguistique des modèles de NLP~:} les discours financiers mondiaux sont majoritairement rédigés en anglais, et les modèles d'analyse de texte spécialisés en finance, tels que FinBERT, sont entraînés presque exclusivement sur des corpus anglophones. Analyser un marché africain imposerait de traiter des textes en français, en arabe ou dans d'autres langues locales, et donc de construire et d'entraîner un nouveau modèle linguistique, ce qui dépasse le cadre de ce projet.
+\end{enumerate}
+
+\section{Collecte des données}
+
+La construction d'un modèle prédictif en finance nécessite l'acquisition de données volumineuses et hétérogènes. Notre architecture de collecte s'articule autour de deux axes~: les données textuelles, qui captent le sentiment des acteurs du marché, et les données financières, qui mesurent l'évolution des cotations.
+
+\subsection{Les données textuelles~: extraction du sentiment de marché}
+Les données textuelles constituent la matière première de notre analyse de sentiment. Elles se répartissent en deux catégories~: le sentiment des investisseurs particuliers (réseaux sociaux) et le sentiment institutionnel (presse économique).
+
+\subsubsection{Les réseaux sociaux (sentiment des particuliers)}
+Les réseaux sociaux permettent de capter l'humeur des investisseurs particuliers en temps réel. Leur principal avantage est leur réactivité face aux événements de marché. Leur principal inconvénient est la présence d'un \og bruit \fg{} important (messages non pertinents, spams, comptes automatisés) et l'usage fréquent du sarcasme, difficile à interpréter automatiquement.
+
+\textbf{1. StockTwits} \\
+StockTwits est une plateforme de microblogging conçue spécifiquement pour les investisseurs et les \textit{traders}. Les utilisateurs y emploient des \og \textit{cashtags} \fg{} (par exemple \texttt{\$AAPL} pour Apple) pour indiquer le titre dont ils parlent. C'est la source sociale la plus ciblée, car les discussions y portent exclusivement sur la finance. Les auteurs peuvent en outre attacher à leur message une étiquette \og haussier \fg{} (\textit{Bullish}) ou \og baissier \fg{} (\textit{Bearish}), qui exprime leur opinion déclarée. Les messages de notre étude proviennent d'un jeu de données StockTwits déjà constitué, téléchargé sur la plateforme Kaggle \parencite{caoyun2022}~: il rassemble les messages bruts publiés sur les cinq titres de janvier 2020 à mars 2022, avec les étiquettes haussier et baissier attribuées par leurs auteurs (section~\ref{sec:kaggle}).
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.6\linewidth]{media/Stocktiwts.png}
+    \caption{Interface et flux de données de la plateforme StockTwits}
+    \label{fig:stocktwits}
+\end{figure}
+
+\textbf{2. Reddit~: les communautés r/wallstreetbets et r/stocks} \\
+Reddit est devenu un lieu important de discussion boursière, notamment à travers des forums (\textit{subreddits}) réunissant des millions de membres. Nous ciblons deux communautés aux comportements opposés, extraites via l'API PRAW (\textit{Python Reddit API Wrapper})~:
+\begin{itemize}
+    \item \textbf{r/wallstreetbets (les spéculateurs)~:} ce forum rassemble des investisseurs particuliers tournés vers des paris risqués à très court terme (options, produits dérivés). L'émotion y est forte, entre euphorie et panique. Cette communauté a popularisé un vocabulaire spécifique, comme \og \textit{to the moon} \fg{} (anticipation d'une hausse spectaculaire), \og \textit{diamond hands} \fg{} (refus de vendre malgré une baisse) ou \og \textit{apes} \fg{} (comportement grégaire revendiqué).
+    \item \textbf{r/stocks (les investisseurs fondamentaux)~:} cette communauté privilégie l'analyse fondamentale, la macroéconomie et l'investissement de long terme. Le vocabulaire y est plus technique (\textit{due diligence}, ratio cours/bénéfice, investissement programmé ou \textit{dollar cost averaging}).
+\end{itemize}
+L'intégration conjointe de ces deux forums permet de couvrir deux profils d'investisseurs complémentaires~: le comportement spéculatif de court terme et une vision plus fondamentale du marché.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.6\linewidth]{media/reddit.png}
+    \caption{Extraction des discussions boursières depuis les forums Reddit}
+    \label{fig:reddit}
+\end{figure}
+
+\textbf{3. Twitter / X} \\
+Twitter (devenu X) constitue historiquement la source de référence de la littérature sur le sentiment boursier. Depuis 2023, la plateforme a fortement restreint l'accès gratuit à son API, et le coût des accès payants rend impossible la collecte directe d'un historique de plusieurs années. Pour cette raison, aucun corpus Twitter n'a pu être constitué sur la période étudiée, et Twitter n'est pas utilisé dans la suite du mémoire. Le corpus textuel de l'étude est donc un corpus de messages StockTwits publiés entre janvier 2020 et mars 2022, téléchargé sous la forme d'un jeu de données déjà constitué sur la plateforme Kaggle, \textit{StockTwits\_2020\_2022\_Raw} \parencite{caoyun2022} (voir section~\ref{sec:kaggle}). Ces messages, souvent appelés \og tweets \fg{} par analogie, en ont le format court.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.6\linewidth]{media/twitter.jpg}
+    \caption{Limites et structure des données issues de l'API Twitter/X}
+    \label{fig:twitter}
+\end{figure}
+
+\subsubsection{La presse et les actualités (sentiment institutionnel)}
+Cette seconde catégorie capte l'analyse des professionnels de la finance (journalistes, analystes). Le sentiment institutionnel se distingue par un texte plus soigné, un vocabulaire riche et l'absence de comptes automatisés ou de sarcasme. Il offre des signaux plus fiables, mais publiés avec un léger retard par rapport aux réseaux sociaux.
+
+\begin{itemize}
+    \item \textbf{Les flux RSS financiers~:} les flux RSS (\textit{Rich Site Summary}) sont des fichiers XML structurés qui permettent de récupérer automatiquement les titres et résumés d'articles (Reuters, Bloomberg, Yahoo Finance) sans analyser le code complet des pages web. Leur lecture est automatisée avec la bibliothèque Python \texttt{feedparser}.
+    \item \textbf{News API~:} ce service centralise en temps réel des milliers d'articles de presse. Il est interrogé avec une clé développeur, en filtrant les articles par mots-clés propres aux entreprises étudiées.
+\end{itemize}
+
+% \begin{figure}[H]
+%     \centering
+%     \includegraphics[width=0.6\linewidth]{media/rss_newsapi.png}
+%     \caption{Architecture de récupération des flux RSS et des News API}
+%     \label{fig:rss_newsapi}
+% \end{figure}
+
+\subsubsection{Enjeux techniques~: API et extraction web}
+La collecte de ces données repose sur deux approches techniques distinctes~:
+\begin{itemize}
+    \item \textbf{Les API (\textit{Application Programming Interface})~:} interfaces officielles qui permettent à un programme de récupérer des données structurées (généralement au format JSON). C'est la méthode la plus fiable et la plus légitime.
+    \item \textbf{L'extraction web (\textit{web scraping})~:} cette technique consiste à programmer un automate qui parcourt des pages web publiques et en extrait le texte à partir de leur code HTML. Elle est utile lorsqu'aucune API n'est disponible, mais elle reste fragile, car elle dépend de la structure des sites.
+\end{itemize}
+
+\subsubsection{Les limites de l'extraction web~: SeleniumBase et Kaggle}
+\label{sec:kaggle}
+L'extraction de données à grande échelle s'est heurtée aux politiques restrictives des grandes plateformes, notamment les limites d'accès de Twitter et de Reddit.
+
+Pour les pages publiques ne proposant pas d'API, nous avons utilisé \textbf{SeleniumBase}, un \textit{framework} d'automatisation de navigateur web fondé sur Selenium et \texttt{pytest}. Il permet de reproduire la navigation d'un utilisateur et de charger des pages dont le contenu est généré dynamiquement, là où de simples requêtes HTTP ne suffisent pas. Cette collecte a été réalisée dans le respect des conditions d'utilisation des sites concernés.
+
+Face à la raréfaction des données librement accessibles, nous avons également exploité \textbf{Kaggle}, plateforme dédiée à la science des données, détenue par Google, qui héberge une communauté de chercheurs et des milliers de jeux de données ouverts. L'utilisation de jeux de données issus de Kaggle a permis d'obtenir la profondeur historique et le volume nécessaires à l'entraînement et à l'évaluation de nos modèles.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.6\linewidth]{media/kaggle_selenium.png}
+    \caption{Utilisation de bases de données Kaggle et automatisation via SeleniumBase}
+    \label{fig:kaggle_selenium}
+\end{figure}
+
+\subsection{Les données financières~: historiques et rendements}
+Les données financières constituent la vérité terrain de notre modèle. Elles regroupent les historiques de prix et les volumes échangés, à partir desquels nous calculons les rendements des actifs.
+
+\subsubsection{Définition des variables financières}
+Pour chaque séance boursière, les API fournissent les variables standards suivantes~:
+\begin{itemize}
+    \item \textbf{Open (ouverture) et Close (clôture)~:} les prix de la première et de la dernière transaction de la séance, soit 9h30 et 16h00 à New York.
+    \item \textbf{High (plus haut) et Low (plus bas)~:} les extrêmes de prix atteints par l'action au cours de la séance.
+    \item \textbf{Volume~:} le nombre total d'actions échangées. Un volume élevé indique un mouvement de marché soutenu par un grand nombre d'échanges.
+\end{itemize}
+
+À partir de ces données brutes, nous définissons mathématiquement nos cibles de prédiction~:
+\begin{itemize}
+    \item \textbf{Le rendement classique~:} variation relative du prix sur une période donnée~:
+    \begin{equation}
+        \text{Rendement} = \frac{\text{Prix}_{\text{final}} - \text{Prix}_{\text{initial}}}{\text{Prix}_{\text{initial}}}
+    \end{equation}
+    \item \textbf{Le gap nocturne (\textit{overnight gap})~:} variation du prix pendant la fermeture du marché, entre la clôture de la veille et l'ouverture du jour~:
+    \begin{equation}
+        \text{Gap}_{t} = \frac{\text{Open}_{t}}{\text{Close}_{t-1}} - 1
+    \end{equation}
+    \item \textbf{Stock\_Change (rendement intra-journalier)~:} rendement calculé uniquement sur la séance de cotation d'un jour donné. Il isole la variation du prix pendant que le marché est ouvert, indépendamment du saut de prix survenu pendant la nuit~:
+    \begin{equation}
+        \text{Stock\_Change}_{t} = \frac{\text{Close}_{t} - \text{Open}_{t}}{\text{Open}_{t}}
+    \end{equation}
+\end{itemize}
+
+Le rendement total d'une journée combine ces deux composantes~: $(1 + \text{Gap}_{t})(1 + \text{Stock\_Change}_{t}) - 1 = \frac{\text{Close}_{t}}{\text{Close}_{t-1}} - 1$. Cette décomposition est au cœur de notre démarche~: elle permet de tester séparément si le sentiment de la nuit agit sur le gap, sur la séance, ou sur les deux.
+
+\subsubsection{Les sources de données financières}
+Pour extraire ces historiques sur nos cinq actions cibles (Apple, Amazon, Meta, Nvidia et Tesla), ainsi que sur l'ETF SPY utilisé comme référence, nous avons sélectionné trois fournisseurs de données~:
+
+\textbf{1. Yahoo Finance} \\
+Exploité via la bibliothèque Python \texttt{yfinance}, ce service est gratuit, rapide et ne requiert aucune clé d'authentification. Il fournit des données ajustées de bonne qualité pour les séries temporelles quotidiennes.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.6\linewidth]{media/yfinance.png}
+    \caption{Extraction de données via la bibliothèque yfinance}
+    \label{fig:yfinance}
+\end{figure}
+
+\textbf{2. Alpha Vantage} \\
+Alpha Vantage est une API spécialisée dans l'accès aux données intrajournalières (minute par minute) sur de longs historiques. Elle intègre également le calcul d'indicateurs techniques (par exemple les moyennes mobiles). Elle requiert une clé API, et sa version gratuite impose des limites strictes de requêtes par minute, ce qui a nécessité de programmer des pauses entre les requêtes.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.6\linewidth]{media/alphavantage.png}
+    \caption{Architecture de l'API Alpha Vantage pour les données Intraday}
+    \label{fig:alphavantage}
+\end{figure}
+
+\textbf{3. Tiingo} \\
+L'API Tiingo est appréciée des analystes quantitatifs pour la qualité de ses données. La plateforme corrige les erreurs de cotation et intègre les opérations sur titres (versements de dividendes, divisions d'actions ou \textit{splits}). Tiingo propose également une API d'actualités financières.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.6\linewidth]{media/tiingo.jpg}
+    \caption{Couverture des prix institutionnels et des actualités via l'API Tiingo}
+    \label{fig:tiingo}
+\end{figure}
+
+\section{Sources explorées et sources retenues}
+Toutes les sources présentées ci-dessus ont été étudiées, mais toutes n'ont pas été retenues pour l'analyse. Pour des raisons d'accès, de profondeur historique et de cohérence, la chaîne d'analyse des chapitres~5 à~8 repose sur un nombre restreint de sources (tableau~\ref{tab:sources_retenues}).
+
+\begin{table}[H]
+    \centering
+    \small
+    \renewcommand{\arraystretch}{1.25}
+    \caption{Sources explorées et sources effectivement utilisées}
+    \label{tab:sources_retenues}
+    \begin{tabularx}{\linewidth}{>{\raggedright\arraybackslash}p{3.4cm} >{\centering\arraybackslash}p{2cm} >{\raggedright\arraybackslash}X}
+        \rowcolor{HeaderBlue}
+        \textcolor{white}{\textbf{Source}} & \textcolor{white}{\textbf{Utilisée}} & \textcolor{white}{\textbf{Usage ou raison de l'exclusion}} \\
+        StockTwits (via Kaggle)    & oui & corpus textuel unique de l'étude (4,2 millions de messages bruts, 3,7 millions après traitement) \\
+        Tiingo                     & oui & prix quotidiens des cinq actions (ouverture, clôture, plus haut, plus bas, volume) \\
+        Yahoo Finance              & oui & ETF SPY, utilisé comme référence de marché \\
+        Twitter / X                & non & accès à l'API devenu payant~; aucun historique 2020--2022 disponible \\
+        Reddit                     & non & collecté à titre exploratoire, non utilisé~: l'analyse repose sur une source sociale unique (voir ci-dessous) \\
+        Flux RSS, News API         & non & collectés à titre exploratoire, non utilisés~: l'étude porte sur l'opinion des investisseurs particuliers, et la presse publie peu pendant la nuit, période centrale de l'étude \\
+        Alpha Vantage              & non & limites de requêtes de la version gratuite~; données quotidiennes suffisantes pour l'étude \\
+    \end{tabularx}
+\end{table}
+
+Le choix d'une source sociale unique a un avantage méthodologique~: tous les messages proviennent de la même population d'investisseurs et suivent les mêmes conventions (\textit{cashtags}, étiquettes haussier/baissier), ce qui évite de mélanger des signaux de natures différentes.
+
+\section{Conclusion}
+
+Ce premier sprint a permis d'établir les fondations de notre projet à travers la collecte et la structuration des données financières et textuelles. En surmontant les contraintes d'accès aux données et en exploitant des sources hétérogènes (API financières, réseaux sociaux et presse), nous avons constitué un corpus hybride, dont la traçabilité est assurée par l'outil de versionnage DVC. Cette phase d'ingénierie des données est déterminante pour la suite du projet, car la qualité, la propreté et la granularité des informations extraites conditionnent directement la fiabilité de l'analyse de sentiment et des stratégies d'investissement.
+
+\chapter{Sprint 2 : Traitement des données}
+
+\section{Introduction}
+Ce chapitre correspond au deuxième sprint de notre projet. Il est consacré au traitement, au nettoyage et à la vérification de la cohérence des données brutes collectées. Cette étape est indispensable pour garantir la fiabilité de la base de données hybride et la validité des résultats de la phase de modélisation.
+
+\section{Objectifs du sprint}
+L'objectif principal de cette phase est de préparer les données pour les modèles, en traitant séparément les deux flux d'information~:
+\begin{itemize}
+    \item \textbf{Les données financières~:} vérification de l'intégrité des séries temporelles, gestion des valeurs manquantes et analyse des valeurs aberrantes (\textit{outliers}).
+    \item \textbf{Les données textuelles~:} harmonisation des horodatages des messages StockTwits et application d'un nettoyage adapté à chaque modèle d'analyse de sentiment évalué (VADER, TextBlob et FinBERT).
+\end{itemize}
+
+\section{Traitement des données financières}
+À l'issue de la collecte, nous avons vérifié les historiques de prix. La construction des variables financières décalées (comme le gap, qui utilise le prix de clôture de la veille) fait apparaître des valeurs non définies (NaN), par exemple pour le premier jour de chaque série. Représentant moins de 5~\% du jeu de données, ces lignes incomplètes ont été supprimées afin de garantir l'intégrité du \textit{DataFrame} utilisé pour l'entraînement des modèles.
+
+Une analyse statistique a ensuite été menée pour détecter d'éventuelles valeurs aberrantes. Les diagrammes en boîte (\textit{boxplots}) ont révélé certaines valeurs au-delà des bornes usuelles. Une vérification au cas par cas a confirmé qu'il ne s'agissait pas d'erreurs de données, mais de mouvements réels et parfois extrêmes du marché, comme le krach de mars 2020 ou les réactions aux publications de résultats. Ces valeurs ont donc été conservées.
+
+\section{Traitement des données textuelles}
+Le corpus brut de StockTwits est livré sous la forme de plusieurs fichiers, qui ont été fusionnés, puis débarrassés des doublons (même identifiant, ou même texte publié le même jour sur le même titre). Le processus de nettoyage doit ensuite être adapté aux exigences de chaque algorithme d'analyse de sentiment.
+
+\subsection{Standardisation temporelle (conversion UTC vers l'heure de New York)}
+Afin d'assurer une synchronisation exacte avec le marché boursier américain, nous avons normalisé l'horodatage de l'ensemble du corpus textuel. Dans les fichiers bruts de StockTwits, l'heure de publication est enregistrée en temps universel coordonné (UTC, signalé par le suffixe \texttt{Z}). Elle a été convertie à l'heure locale de New York (fuseau \texttt{America/New\_York}), qui intègre automatiquement le passage entre l'heure normale (EST) et l'heure d'été (EDT)~; la date et l'heure locales sont ensuite conservées dans le jeu de données traité. Le chapitre~5 vérifie, à partir de l'activité des investisseurs, que cette conversion a bien été appliquée. Cette conversion est indispensable pour classer précisément les messages publiés avant l'ouverture (\textit{pre-market}), pendant la séance et après la clôture (\textit{post-market})~: une erreur d'une heure suffirait à faire passer un message de la nuit à la séance, et donc à introduire une fuite d'information.
+
+\subsection{Traitement pour les modèles classiques (VADER et TextBlob)}
+Les deux modèles lexicaux n'exploitent pas le texte de la même manière, et le nettoyage a donc été différencié. VADER utilise explicitement les majuscules, la ponctuation répétée, les emojis et les négations pour moduler l'intensité du sentiment \parencite{hutto2014}~: pour ce modèle, seul un nettoyage léger a été appliqué (suppression des liens, des mentions d'utilisateurs et des résidus HTML). Pour TextBlob, le texte a été davantage simplifié afin de ne conserver que les mots porteurs de sens, à l'aide de la bibliothèque NLTK~:
+
+\begin{itemize}
+    \item \textbf{NLTK (\textit{Natural Language Toolkit})~:} l'une des bibliothèques Python de référence pour le traitement classique du langage naturel. Elle fournit les outils nécessaires pour découper et analyser les textes.
+    \item \textbf{La suppression des mots vides (\textit{stop words})~:} les \textit{stop words} sont des mots très fréquents (en anglais, \textit{the}, \textit{and}, \textit{is}, \textit{which}) qui sont indispensables à la grammaire mais ne portent pas de charge émotionnelle. Nous les avons supprimés via NLTK pour réduire le bruit, en conservant les négations (\textit{not}, \textit{no}), qui inversent le sens d'une phrase.
+    \item \textbf{La lemmatisation~:} processus linguistique qui ramène un mot à sa forme de base (son \og lemme \fg{}), c'est-à-dire la forme sous laquelle on le trouve dans un dictionnaire. Par exemple, \textit{bought}, \textit{buying} et \textit{buys} sont tous transformés en \textit{buy}. Les algorithmes lexicaux reconnaissent ainsi un même concept, indépendamment de la conjugaison ou des accords.
+\end{itemize}
+
+\subsection{Traitement pour le modèle avancé (FinBERT)}
+Pour FinBERT, appliquer le nettoyage décrit ci-dessus serait contre-productif. Fondé sur l'architecture \textit{Transformer}, FinBERT lit les phrases dans leur intégralité pour en saisir le contexte, dans les deux sens de lecture. Supprimer des mots de négation (qui figurent dans les listes de \textit{stop words}) ou modifier le temps d'un verbe par lemmatisation altérerait le sens du message.
+
+Pour le pipeline FinBERT, nous avons donc appliqué un nettoyage minimal, limité au bruit numérique qui n'apporte aucune information financière~:
+\begin{itemize}
+    \item la suppression des liens hypertextes (URL)~;
+    \item la suppression des mentions d'utilisateurs (par exemple~: \texttt{@username})~;
+    \item le nettoyage des résidus HTML issus de l'extraction web (par exemple, la conversion de \texttt{\&amp;} en \texttt{\&}).
+\end{itemize}
+
+\section{Conclusion}
+L'achèvement de ce deuxième sprint nous a permis de constituer des bases de données structurées et assainies. D'une part, nous disposons d'un jeu de données financières contrôlé, couvrant la période 2020--2022, dont les valeurs extrêmes ont été vérifiées. D'autre part, nous avons constitué un corpus textuel normalisé de 3,7 millions de messages StockTwits, horodatés à l'heure de New York. Ces données sont prêtes pour la phase d'inférence, que ce soit via les approches lexicales (VADER, TextBlob) ou via le modèle de langage spécialisé FinBERT.
+
+
+\chapter{Sprint 3 : Analyse de sentiment (NLP)}
+
+\section{Introduction}
+Dans ce troisième sprint, nous nous concentrons sur l'extraction de l'opinion boursière à partir de notre corpus textuel. Nous comparons différentes approches de traitement du langage naturel (NLP), des méthodes lexicales classiques aux modèles de langage fondés sur l'architecture \textit{Transformer}. Nous construisons ensuite des indicateurs quantitatifs de sentiment, étape nécessaire pour transmettre ces signaux à la phase de modélisation prédictive.
+
+\section{Objectifs du sprint}
+L'objectif central de ce chapitre est de mesurer la polarité du sentiment financier en évaluant plusieurs générations d'algorithmes~:
+\begin{itemize}
+    \item les modèles lexicaux classiques, tels que VADER et TextBlob~;
+    \item les modèles d'apprentissage profond (\textit{deep learning}) fondés sur l'architecture \textit{Transformer}, tels que FinBERT.
+\end{itemize}
+Une fois le modèle retenu et appliqué, notre second objectif est de transformer les probabilités produites pour chaque message en variables quotidiennes exploitables par les modèles~: le volume de messages, l'humeur moyenne (score net), la dispersion des opinions, les valeurs extrêmes et les probabilités moyennes positive et négative.
+
+\section{L'approche classique~: VADER et TextBlob}
+Avant de déployer des réseaux de neurones, la démarche scientifique exige d'évaluer les algorithmes traditionnels, qui servent de point de comparaison.
+
+\begin{itemize}
+    \item \textbf{VADER (\textit{Valence Aware Dictionary and sEntiment Reasoner})~:} outil d'analyse de sentiment fondé sur un dictionnaire (lexique) et sur un ensemble de règles grammaticales \parencite{hutto2014}. Il attribue une polarité à chaque mot, la module selon les majuscules, la ponctuation et les négations, puis calcule un score composé compris entre $-1$ (très négatif) et $+1$ (très positif).
+    \item \textbf{TextBlob~:} bibliothèque Python qui utilise par défaut un analyseur lexical (issu de la bibliothèque \textit{Pattern}), renvoyant une polarité comprise entre $-1$ et $+1$ et une subjectivité comprise entre $0$ et $1$. Un classifieur bayésien naïf (\textit{Naive Bayes}), entraîné sur des critiques de films, est disponible en option.
+\end{itemize}
+
+Ces deux outils ont été testés sur un échantillon aléatoire de messages du corpus, sans être retenus pour la suite~: leurs erreurs, décrites ci-dessous, sont apparues dès ce premier examen.
+
+\textbf{Les limites des approches classiques en finance~:} \\
+Bien que très rapides, VADER et TextBlob présentent des limites importantes dans le domaine financier, car ils ne tiennent pas compte du contexte. Le vocabulaire boursier est très spécifique~: des termes comme \textit{\og calls \fg{}}, \textit{\og puts \fg{}} ou le verbe \textit{\og sell \fg{}} (vendre) sont neutres dans la langue courante, alors qu'ils expriment une opinion directionnelle claire (haussière ou baissière) sur les marchés. Ces outils sont en outre incapables de détecter l'ironie, le sarcasme ou les structures conditionnelles, fréquents sur les forums d'investisseurs.
+
+\section{Le modèle de fondation~: FinBERT}
+Pour dépasser les limites des méthodes lexicales, nous nous sommes tournés vers \textbf{FinBERT}. FinBERT est un modèle de langage pré-entraîné de type BERT, fondé sur l'architecture \textit{Transformer} et adapté au domaine financier. Contrairement aux approches lexicales, il analyse le texte de manière bidirectionnelle~: chaque mot est interprété en fonction des mots qui le précèdent et qui le suivent. Deux versions publiques de FinBERT font référence~:
+\begin{itemize}
+    \item \texttt{ProsusAI/finbert} \parencite{araci2019}~: spécialisé sur un corpus de textes financiers, puis ajusté (\textit{fine-tuning}) sur le Financial PhraseBank, un ensemble de phrases de presse financière annotées~;
+    \item \texttt{yiyanghkust/finbert-tone} \parencite{huang2023}~: pré-entraîné sur 4,9 milliards de mots issus de rapports annuels et trimestriels d'entreprises (10-K, 10-Q), de transcriptions de conférences de résultats et de rapports d'analystes, puis ajusté sur 10\,000 phrases de rapports d'analystes annotées.
+\end{itemize}
+
+\subsection{Tokenisation et sélection du modèle}
+Avant l'inférence, le texte brut est préparé par un \textit{tokenizer}. Un \textit{tokenizer} est un algorithme qui découpe une phrase en sous-mots, appelés \og \textit{tokens} \fg{}, puis les convertit en identifiants numériques (\texttt{input\_ids}) accompagnés d'un masque d'attention (\texttt{attention\_mask}), que le réseau de neurones peut traiter.
+
+Pour guider le choix initial du modèle, nous avons d'abord comparé le comportement de trois modèles candidats sur une phrase volontairement ambiguë~: \textit{\og Tesla earnings are skyrocketing today! \fg{}}.
+
+\begin{enumerate}
+    \item \textbf{ProsusAI/finbert~:} ce modèle attribue à la phrase une probabilité majoritairement négative (61{,}3~\%). Il semble associer le terme \textit{skyrocketing} (ici, une forte hausse des bénéfices) aux contextes négatifs fréquents dans la presse économique, comme la flambée de l'inflation ou des coûts.
+    \item \textbf{ahmedrachid/FinancialBERT~:} ce modèle alternatif présente un découpage en \textit{tokens} intéressant, mais ses sorties se sont révélées moins tranchées, et donc moins adaptées à notre besoin de signaux directionnels clairs.
+    \item \textbf{yiyanghkust/finbert-tone~:} entraîné sur des documents d'entreprises et des rapports d'analystes, ce modèle classe la phrase comme neutre (100~\%). Il se montre peu sensible à l'emphase caractéristique des réseaux sociaux et réserve ses prédictions positives ou négatives au vocabulaire financier explicite.
+\end{enumerate}
+
+\textbf{Choix du modèle~:} à l'issue de ce premier examen, nous avons retenu \texttt{yiyanghkust/finbert-tone} pour son caractère conservateur, qui semblait limiter le bruit transmis aux modèles d'investissement. C'est ce modèle qui est utilisé dans toute la chaîne principale (chapitres~5 à~7).
+
+Ce choix reposait toutefois sur un exemple unique. Une évaluation chiffrée a été menée ensuite, en utilisant les étiquettes \og haussier \fg{} et \og baissier \fg{} que les auteurs attachent à environ la moitié des messages de StockTwits (chapitre~8). Sur 5\,000 messages étiquetés, \texttt{ProsusAI/finbert} distingue un peu mieux les messages haussiers des baissiers que \texttt{finbert-tone} (AUC de 0,666 contre 0,634)~; les deux modèles restent cependant loin d'une lecture fiable de l'opinion. La prudence de \texttt{finbert-tone} a donc une contrepartie, discutée à la section~\ref{sec:limites_finbert}~: une forte proportion de messages classés neutres. Plutôt que de modifier la chaîne principale, nous avons choisi d'en mesurer les conséquences~: le chapitre~8 refait l'ensemble de l'analyse avec \texttt{ProsusAI/finbert} et avec un FinBERT ajusté sur StockTwits, et montre dans quelle mesure les résultats en dépendent.
+
+\subsection{Déploiement de l'inférence et probabilités de sortie}
+Pour extraire le sentiment de notre corpus, nous avons déployé le modèle via la bibliothèque \texttt{transformers}. L'inférence sur plusieurs millions de messages étant coûteuse en calcul, elle a été exécutée sur processeur graphique (GPU, via l'architecture CUDA), par lots de textes (\textit{batchs}), en désactivant le calcul des gradients (\texttt{torch.no\_grad()}) afin de réduire la consommation de mémoire.
+
+En sortie, la couche de classification de FinBERT applique une fonction \textit{softmax} qui produit trois probabilités pour chaque message~:
+\begin{itemize}
+    \item la probabilité que le texte soit \textbf{positif}, notée $p^{+}$~;
+    \item la probabilité que le texte soit \textbf{négatif}, notée $p^{-}$~;
+    \item la probabilité que le texte soit \textbf{neutre}, notée $p^{0}$.
+\end{itemize}
+La somme de ces trois probabilités est égale à 1~: $p^{+} + p^{-} + p^{0} = 1$. Le score de sentiment d'un message est défini comme le score net~:
+\begin{equation}
+    s = p^{+} - p^{-} \in [-1\,;\,1]
+\end{equation}
+
+\subsection{Critique et limites de FinBERT sur les réseaux sociaux}
+\label{sec:limites_finbert}
+Bien que performant sur la presse financière, FinBERT présente, appliqué aux messages des réseaux sociaux, un phénomène de décalage de domaine (\textit{domain shift})~: le modèle est utilisé sur un type de texte différent de celui sur lequel il a été entraîné.
+
+Sur le corpus final, la classe \textbf{neutre} l'emporte pour 81~\% des messages, et 76~\% d'entre eux sont classés neutres avec une probabilité supérieure à 90~\% (chapitre~5).
+FinBERT ayant été entraîné sur des textes journalistiques et comptables formels, il interprète mal les codes de communication des investisseurs particuliers. Il tend ainsi à classer comme neutres une grande partie du jargon spéculatif (comme l'expression \textit{\og to the moon \fg{}}), les emojis financiers (fusées, diamants) ainsi que le sarcasme et l'ironie, très fréquents sur ces plateformes. Pour limiter l'effet de cette surreprésentation de la classe neutre, nous utilisons dans la suite le score net continu $s$ plutôt que l'étiquette dominante~: il conserve l'information contenue dans les probabilités $p^{+}$ et $p^{-}$, même lorsque la classe neutre l'emporte.
+
+\section{Conclusion}
+Ce troisième sprint a permis de transformer un corpus de 3,7 millions de messages en une mesure quantitative du sentiment. La comparaison des approches a montré que les méthodes lexicales (VADER, TextBlob), rapides et transparentes, restent mal adaptées au vocabulaire financier, faute de tenir compte du contexte. Nous avons donc retenu un modèle \textit{Transformer} spécialisé en finance, FinBERT, déployé sur GPU pour traiter l'ensemble du corpus.
+
+Chaque message est désormais décrit par trois probabilités ($p^{+}$, $p^{-}$, $p^{0}$) et par un score net continu $s = p^{+} - p^{-}$. Nous avons également identifié la principale limite de cette approche~: appliqué aux réseaux sociaux, FinBERT classe une forte proportion de messages comme neutres, en raison du décalage entre ses textes d'entraînement et le langage des investisseurs particuliers. L'utilisation du score net continu, plutôt que de l'étiquette dominante, permet d'en réduire l'effet, et le chapitre~8 mesure ce que changerait un modèle mieux adapté.
+
+Ce score constitue la brique de base des indicateurs quotidiens (volume de messages, humeur moyenne, dispersion des opinions, valeurs extrêmes), calculés sur la fenêtre nocturne comprise entre la clôture de 16h00 et 4h00 du matin. Le chapitre suivant étudie ces indicateurs afin de déterminer à quel moment de la journée boursière le sentiment contient une information sur les rendements.
+
+% --- CHAPITRES 5 À 8 ET CONCLUSION ---
+\input{chapitre5}
+\input{chapitre6}
+\input{chapitre7}
+\input{chapitre8}
+\input{conclusion_generale}
+
+% --- BIBLIOGRAPHIE ---
+\printbibliography[heading=bibintoc, title={Bibliographie}]
+
+% --- QUATRIÈME DE COUVERTURE ---
+\cleardoublepage
+\includepdf[pages={1}]{media/quatrieme_couverture.pdf}
+
+\end{document}

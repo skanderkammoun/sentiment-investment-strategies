@@ -1,0 +1,71 @@
+% =====================================================================
+% --- IDENTITÉ VISUELLE : couleurs de l'IRA / Le Mans Université ---
+% =====================================================================
+\usepackage{tikz}
+\definecolor{LMUbleu}{RGB}{40,57,121}      % bleu marine
+\definecolor{LMUrouge}{RGB}{229,68,47}     % rouge corail
+\definecolor{LMUclair}{RGB}{238,240,246}   % gris très clair
+\definecolor{HeaderBlue}{RGB}{40,57,121}   % en-têtes des tableaux = bleu de la couverture
+
+% --- EN-TÊTES ET PIEDS DE PAGE ---
+\usepackage{fancyhdr}
+\newcommand{\enteteLogos}{%
+  \fancyhead[L]{\includegraphics[height=0.85cm]{media/logo.png}}%
+  \fancyhead[R]{\includegraphics[height=0.75cm]{media/logo_ira.png}}%
+  \renewcommand{\headrule}{{\color{LMUrouge}\hrule height 0.6pt}}%
+  \fancyfoot[R]{\small\bfseries\color{LMUbleu}Page \thepage\ / \pageref{LastPage}}%
+  \fancyfoot[C]{%
+    \begin{tikzpicture}[remember picture, overlay]
+      % coin inférieur gauche : triangle bleu marine
+      \fill[LMUbleu] (current page.south west) --
+            ([xshift=15mm]current page.south west) --
+            ([yshift=15mm]current page.south west) -- cycle;
+      % coin inférieur droit : triangle clair + triangle corail (comme la couverture)
+      \fill[LMUclair] ([xshift=-30mm]current page.south east) --
+            (current page.south east) --
+            ([yshift=30mm]current page.south east) -- cycle;
+      \fill[LMUrouge] ([xshift=-13mm]current page.south east) --
+            (current page.south east) --
+            ([yshift=13mm]current page.south east) -- cycle;
+    \end{tikzpicture}}%
+  \renewcommand{\footrulewidth}{0pt}%
+}
+\pagestyle{fancy}
+\fancyhf{}
+\enteteLogos
+\fancypagestyle{plain}{\fancyhf{}\enteteLogos}
+
+% --- TABLES DES MATIÈRES, FIGURES ET TABLEAUX ---
+\usepackage{tocloft}
+\renewcommand{\contentsname}{Table des matières}
+\renewcommand{\listfigurename}{Table des figures}
+\renewcommand{\listtablename}{Liste des tableaux}
+
+\setlength{\cftbeforetoctitleskip}{-1cm}
+\setlength{\cftbeforeloftitleskip}{-1cm}
+\setlength{\cftbeforelottitleskip}{-1cm}
+
+\renewcommand{\cfttoctitlefont}{\noindent\Huge\bfseries\color{LMUbleu}}
+\renewcommand{\cftloftitlefont}{\noindent\Huge\bfseries\color{LMUbleu}}
+\renewcommand{\cftlottitlefont}{\noindent\Huge\bfseries\color{LMUbleu}}
+
+\renewcommand{\cftaftertoctitle}{\\[-1ex]{\color{LMUrouge}\rule{\linewidth}{0.8pt}}\vspace{0.5cm}}
+\renewcommand{\cftafterloftitle}{\\[-1ex]{\color{LMUrouge}\rule{\linewidth}{0.8pt}}\vspace{0.5cm}}
+\renewcommand{\cftafterlottitle}{\\[-1ex]{\color{LMUrouge}\rule{\linewidth}{0.8pt}}\vspace{0.5cm}}
+
+\renewcommand{\cftchapleader}{\cftdotfill{\cftdotsep}}
+\renewcommand{\cftchapfont}{\bfseries\color{LMUbleu}}
+\renewcommand{\cftchappagefont}{\bfseries\color{LMUbleu}}
+
+% --- TITRES DES CHAPITRES ET DES SECTIONS ---
+\usepackage{titlesec}
+\titleformat{\chapter}[block]
+  {\Huge\bfseries\color{LMUbleu}}
+  {\thechapter.\ }
+  {0pt}
+  {}
+  [\vspace{-1ex}{\color{LMUrouge}\rule{\linewidth}{0.8pt}}]
+\titlespacing*{\chapter}{0pt}{-0.5cm}{0.5cm}
+\titleformat*{\section}{\Large\bfseries\color{LMUbleu}}
+\titleformat*{\subsection}{\large\bfseries\color{LMUbleu}}
+\titleformat*{\subsubsection}{\normalsize\bfseries\color{LMUbleu}}
