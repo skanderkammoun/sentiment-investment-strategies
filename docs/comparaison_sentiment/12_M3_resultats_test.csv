@@ -1,0 +1,5 @@
+modèle,R² hors échantillon,QLIKE
+naïf : amplitude de la veille,0.5749990182394293,0.461744288184181
+vol. passée (référence),0.6583900774435918,0.5131005763848524
++ sentiment FinBERT de base,0.6029468507036306,0.6577794755503046
++ sentiment FinBERT fine-tuné,0.5912419661935705,0.6974305710479268
