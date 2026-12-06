@@ -1,21 +1,3 @@
-"""
-Construction du panel de sentiment par fenetres de seance — Phase 5bis.
-
-Entree  : data/processed/02_StockTwits_SCORED_2020_2022.csv  (3.7M tweets scores FinBERT)
-          data/raw/finance_2020_2022_5T.csv  (ou dataset_finance_hybride_2010_2026.csv)
-Sortie  : data/processed/PANEL_SENTIMENT_WINDOWS_2020_2022.csv
-
-Principe : le texte horodate est agrege en fenetres calees sur la seance US (Eastern Time),
-puis aligne sur les 3 rendements quotidiens naturels (gap / intra-seance / close-to-close).
-
-REGLE ANTI-FUITE : pour une cible realisee a l'instant t, seules les fenetres entierement
-anterieures a t sont utilisables. Les colonnes sont suffixees pour rendre cette regle explicite :
-  *_night_full  -> utilisable pour gap_J, ret_oc_J, ret_cc_J
-  *_open30      -> utilisable pour ret_oc_J, ret_cc_J   (PAS pour gap_J)
-  *_mkt, *_post -> CONTEMPORAINES de J : utilisables uniquement en lag (J-1) pour predire J
-
-Auteur : Kammoun Skander — PFE Actuariat & Finance Quantitative
-"""
 
 from __future__ import annotations
 

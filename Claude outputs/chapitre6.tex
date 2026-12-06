@@ -1,0 +1,523 @@
+% --- CHAPITRE 6 ---
+\chapter{Sprint 5 : Modélisation}
+
+\section{Introduction}
+Le chapitre précédent a établi, de manière descriptive, que le sentiment nocturne est associé au gap d'ouverture mais pas au rendement de séance, et que l'attention nocturne est liée à l'amplitude des mouvements. Ce cinquième sprint transforme ces constats en modèles de prévision, évalués exclusivement hors échantillon.
+
+Trois modèles sont construits, chacun répondant à une question distincte~:
+\begin{itemize}
+    \item \textbf{M1 -- le gap d'ouverture~:} le sentiment nocturne permet-il de prévoir le signe du gap~?
+    \item \textbf{M2 -- la séance~:} permet-il de prévoir le signe du rendement de séance~? La réponse attendue est négative~; ce modèle sert de contrôle.
+    \item \textbf{M3 -- le risque~:} l'attention nocturne améliore-t-elle la prévision de l'amplitude des mouvements, et donc la mesure du risque~?
+\end{itemize}
+Le chapitre se termine par une application actuarielle~: une Value-at-Risk conditionnelle à l'attention nocturne, évaluée par les tests de \textcite{kupiec1995} et de \textcite{christoffersen1998} présentés à la section~\ref{sec:cadre_theorique}.
+
+\section{Objectifs du sprint}
+Ce sprint poursuit quatre objectifs~:
+\begin{itemize}
+    \item \textbf{Construire un jeu de données sans fuite~:} sélectionner les variables connues avant la décision, les normaliser de manière causale et découper la période dans l'ordre chronologique.
+    \item \textbf{Prouver l'absence de fuite~:} soumettre le jeu de données à des tests automatiques, dont un test placebo.
+    \item \textbf{Mesurer le pouvoir prédictif réel~:} comparer plusieurs familles de modèles à des références simples, par validation glissante, puis sur un bloc de test consulté une seule fois.
+    \item \textbf{Évaluer l'apport du sentiment à la mesure du risque~:} prévoir l'amplitude des mouvements et construire une Value-at-Risk conditionnelle.
+\end{itemize}
+
+\section{Préparation des données de modélisation}
+
+\subsection{Sélection des variables~: légalité temporelle et économique}
+Une variable ne peut servir à prévoir une cible que si elle est entièrement connue avant que la cible ne commence à se former. En termes probabilistes, la prévision doit être mesurable par rapport à la filtration disponible au moment de la décision (section~\ref{sec:cadre_theorique}). Cette règle a été codée sous la forme d'une fonction qui classe automatiquement chaque colonne du panel selon l'heure à laquelle elle devient connue, plutôt qu'appliquée à la main.
+
+À ce critère temporel s'ajoute un critère économique, issu de l'analyse de la coupure horaire (chapitre~5)~: aucune fenêtre ne doit recouvrir le pré-marché, qui ouvre à 4h00. Les messages publiés après cette heure peuvent commenter un prix déjà en formation. Trois spécifications en découlent (tableau~\ref{tab:specifications}).
+
+\begin{table}[H]
+    \centering
+    \small
+    \renewcommand{\arraystretch}{1.25}
+    \caption{Les trois spécifications de variables de sentiment}
+    \label{tab:specifications}
+    \begin{tabularx}{\linewidth}{>{\raggedright\arraybackslash}p{3.2cm} >{\raggedright\arraybackslash}p{3.4cm} c >{\raggedright\arraybackslash}X}
+        \rowcolor{HeaderBlue}
+        \textcolor{white}{\textbf{Spécification}} & \textcolor{white}{\textbf{Fenêtres}} & \textcolor{white}{\textbf{Variables}} & \textcolor{white}{\textbf{Rôle}} \\
+        A -- stricte   & 16h00 -- 4h00        & 18 & \textbf{spécification retenue}~: aucun marché ouvert \\
+        B -- minuit    & 16h00 -- minuit      & 12 & test de sensibilité à l'heure de coupure \\
+        C -- complète  & 16h00 -- 9h30        & 21 & comparaison~: pré-marché inclus \\
+    \end{tabularx}
+\end{table}
+
+Sauf mention contraire, tous les résultats de ce chapitre portent sur la spécification A. Elle comprend dix variables de sentiment calculées sur la fenêtre 16h00--4h00 (sentiment moyen, dispersion, attention, attention anormale, variation et moyenne mobile du sentiment) et huit variables de contrôle de marché.
+
+\subsection{Normalisation intra-titre}
+Le chapitre~5 a montré que le niveau moyen du sentiment diffère d'un titre à l'autre. Donnée brute à un modèle, cette différence lui ferait apprendre l'identité du titre plutôt que le signal. Chaque variable de sentiment est donc transformée en score centré réduit glissant, calculé titre par titre sur les 60 jours de Bourse précédents~:
+\begin{equation}
+    z_{t} = \frac{x_{t} - \bar{x}_{t-60:t-1}}{s_{t-60:t-1}},
+\end{equation}
+où $\bar{x}_{t-60:t-1}$ et $s_{t-60:t-1}$ sont la moyenne et l'écart-type des 60 jours qui \emph{précèdent} le jour $t$. L'exclusion du jour courant est indispensable~: une moyenne qui contiendrait $x_t$ introduirait une fuite, faible mais réelle. Un score $z_t = +2$ se lit alors~: \og le sentiment de cette nuit est supérieur de deux écarts-types à ce qui est habituel pour ce titre \fg{}. Pour le sentiment moyen et l'attention anormale, nous calculons également un rang percentile parmi les 252 jours précédents, moins sensible aux valeurs extrêmes.
+
+\subsection{Variables de contrôle}
+Une objection naturelle est que le sentiment ne ferait que refléter le mouvement de la veille~: une action qui a monté suscite des messages positifs et peut continuer à monter par simple inertie. Pour y répondre, les modèles incluent huit variables de marché, toutes décalées d'au moins un jour (tableau~\ref{tab:controles}). Le rendement quotidien de la veille a été retiré, car il est presque exactement la somme du gap et de la séance de la veille~: son facteur d'inflation de la variance (VIF) atteignait 1\,516.
+
+\begin{table}[H]
+    \centering
+    \small
+    \renewcommand{\arraystretch}{1.25}
+    \caption{Variables de contrôle de marché (toutes connues à la clôture de la veille)}
+    \label{tab:controles}
+    \begin{tabularx}{\linewidth}{>{\raggedright\arraybackslash}p{3.2cm} >{\raggedright\arraybackslash}X}
+        \rowcolor{HeaderBlue}
+        \textcolor{white}{\textbf{Variable}} & \textcolor{white}{\textbf{Définition et rôle}} \\
+        \texttt{ret\_oc\_lag1} & rendement de séance de la veille~: dynamique de fin de journée \\
+        \texttt{gap\_lag1}, \texttt{gap\_lag2} & gaps des deux jours précédents~: persistance ou retournement des gaps \\
+        \texttt{vol\_20} & écart-type des rendements sur 20 jours~: régime de volatilité \\
+        \texttt{ampl\_lag1}, \texttt{ampl\_ma5} & amplitude de la veille et moyenne sur 5 jours~: agitation récente \\
+        \texttt{vol\_dollar\_z} & volume échangé en dollars, centré réduit sur 60 jours~: intensité de l'activité \\
+        \texttt{dow} & jour de la semaine~: effets calendaires \\
+    \end{tabularx}
+\end{table}
+
+\subsection{Les cibles}
+Chaque modèle a sa propre cible (tableau~\ref{tab:cibles}). Deux variantes du gap complètent l'analyse de M1. Le \textbf{gap en excès du marché} retranche au gap de chaque titre la moyenne des gaps des cinq titres le même jour~: il permet de vérifier que le signal est propre à chaque action et ne se réduit pas à un mouvement commun du marché. La \textbf{cible à zone morte} ignore les gaps inférieurs à 15 points de base en valeur absolue, trop faibles pour couvrir les coûts de transaction.
+
+\begin{table}[H]
+    \centering
+    \small
+    \renewcommand{\arraystretch}{1.25}
+    \caption{Cibles des trois modèles}
+    \label{tab:cibles}
+    \begin{tabularx}{\linewidth}{>{\raggedright\arraybackslash}p{1.4cm} >{\raggedright\arraybackslash}X >{\raggedright\arraybackslash}p{3.3cm} c}
+        \rowcolor{HeaderBlue}
+        \textcolor{white}{\textbf{Modèle}} & \textcolor{white}{\textbf{Cible}} & \textcolor{white}{\textbf{Type}} & \textcolor{white}{\textbf{Part de 1}} \\
+        M1 & $\mathbf{1}\{\text{gap}_t > 0\}$ & classification & 58,9~\% \\
+        M2 & $\mathbf{1}\{r^{\text{séance}}_t > 0\}$ & classification & 50,5~\% \\
+        M3 & $\ln\left((H_t - L_t)/O_t\right)$ & régression & -- \\
+        \rowcolor{gray!15}
+        M1 (variante) & $\mathbf{1}\{\text{gap}_t - \overline{\text{gap}}_t > 0\}$ (gap en excès du marché) & classification & 47,2~\% \\
+    \end{tabularx}
+\end{table}
+
+La proportion de gaps positifs (58,9~\%) montre qu'une règle naïve qui prévoit toujours une hausse atteint déjà près de 59~\% de bonnes réponses. C'est pourquoi l'exactitude n'est pas retenue comme critère principal (section~\ref{sec:metriques}).
+
+\subsection{Découpage temporel}
+Les observations sont découpées dans l'ordre chronologique, jamais de manière aléatoire~: un découpage aléatoire placerait des jours de 2022 dans l'entraînement et des jours de 2020 dans le test, ce qui reviendrait à apprendre le futur pour prédire le passé. Entre deux blocs, un embargo de cinq jours calendaires est appliqué, car les variables glissantes font se chevaucher l'historique des derniers jours d'un bloc et des premiers jours du suivant \parencite{lopezdeprado2018}.
+
+\begin{table}[H]
+    \centering
+    \small
+    \renewcommand{\arraystretch}{1.25}
+    \caption{Découpage temporel des données}
+    \label{tab:blocs}
+    \begin{tabularx}{\linewidth}{>{\raggedright\arraybackslash}X c c c c}
+        \rowcolor{HeaderBlue}
+        \textcolor{white}{\textbf{Bloc}} & \textcolor{white}{\textbf{Période}} & \textcolor{white}{\textbf{Jours}} & \textcolor{white}{\textbf{Observations}} & \textcolor{white}{\textbf{Gaps positifs}} \\
+        Entraînement & 02/01/2020 -- 30/06/2021 & 377 & 1\,885 & 59,5~\% \\
+        Validation   & 06/07/2021 -- 30/11/2021 & 104 &   520 & 60,6~\% \\
+        Test         & 06/12/2021 -- 04/03/2022 &  62 &   310 & 51,0~\% \\
+    \end{tabularx}
+\end{table}
+
+L'entraînement sert à estimer les paramètres, la validation à choisir les hyperparamètres et le modèle, et le test à mesurer la performance finale. La proportion de gaps positifs chute à 51~\% dans le bloc de test, qui correspond au début du resserrement monétaire de 2022~: ce bloc se situe dans un régime de marché différent, ce qui doit être pris en compte dans l'interprétation.
+
+Un seul découpage ne dit rien de la stabilité du signal dans le temps. Les modèles sont donc aussi évalués par \textbf{validation glissante} (\textit{walk-forward})~: le modèle est entraîné sur tout le passé disponible, testé sur les 60 jours suivants, puis la fenêtre avance. Quatre plis sont obtenus, de décembre 2020 à novembre 2021. Ils s'arrêtent avant le bloc de test, qui reste intact.
+
+\subsection{Tests d'absence de fuite}
+Avant toute modélisation, quatre tests automatiques ont été appliqués~; l'export du jeu de données était bloqué en cas d'échec (tableau~\ref{tab:tests_fuite}).
+
+\begin{table}[H]
+    \centering
+    \small
+    \renewcommand{\arraystretch}{1.25}
+    \caption{Tests d'absence de fuite d'information}
+    \label{tab:tests_fuite}
+    \begin{tabularx}{\linewidth}{>{\raggedright\arraybackslash}p{0.9cm} >{\raggedright\arraybackslash}X >{\raggedright\arraybackslash}p{4.6cm} c}
+        \rowcolor{HeaderBlue}
+        \textcolor{white}{\textbf{Test}} & \textcolor{white}{\textbf{Ce qui est vérifié}} & \textcolor{white}{\textbf{Résultat}} & \textcolor{white}{\textbf{Verdict}} \\
+        T1 & aucune variable n'est corrélée à plus de 0,40 avec le gap du même jour & aucune variable au-dessus du seuil & OK \\
+        T2 & ordre chronologique strict des blocs & fin de l'entraînement (30/06/21) $<$ début de la validation (06/07/21) & OK \\
+        T3 & le sentiment \emph{futur} ne prédit pas le gap & $\rho$ = 0,383 au jour $J$ contre 0,096 à $J+1$ & OK \\
+        T4 & placebo~: un modèle entraîné sur une cible permutée n'apprend rien & AUC moyenne 0,5005 sur 200 permutations, contre 0,618 avec la vraie cible & OK \\
+    \end{tabularx}
+\end{table}
+
+Le test placebo (T4) est le plus exigeant. La cible d'entraînement est mélangée au hasard, ce qui détruit toute relation réelle, puis le modèle est évalué sur la validation. Répété 200 fois, il donne une AUC moyenne de 0,5005 (écart-type 0,041)~: le processus de modélisation n'apprend rien du bruit. Aucune des 200 permutations n'atteint l'AUC obtenue avec la vraie cible (0,618), soit une $p$-value de permutation inférieure à 0,005.
+
+\section{Métriques d'évaluation}
+\label{sec:metriques}
+Pour les modèles de classification (M1 et M2), trois métriques sont retenues~:
+\begin{itemize}
+    \item \textbf{l'AUC} (aire sous la courbe ROC)~: la probabilité qu'un jour de hausse tiré au hasard reçoive un score plus élevé qu'un jour de baisse. Elle vaut 0,5 en l'absence d'information et ne dépend ni du seuil de décision ni du déséquilibre des classes~;
+    \item \textbf{le coefficient de corrélation de Matthews (MCC)}, qui mesure la qualité des prédictions binaires en tenant compte des quatre cases de la matrice de confusion~; il vaut 0 en l'absence d'information~;
+    \item \textbf{le score de Brier}, $\frac{1}{n}\sum_{t}(\hat{p}_t - y_t)^2$, qui évalue la qualité des probabilités elles-mêmes.
+\end{itemize}
+En prévision boursière quotidienne, une AUC comprise entre 0,53 et 0,55 correspond déjà à un signal faible mais réel, et une AUC supérieure à 0,65 doit faire rechercher une fuite avant d'être interprétée.
+
+Pour le modèle de risque (M3), nous utilisons le $R^{2}$ hors échantillon, qui compare l'erreur du modèle à celle de la moyenne de l'échantillon d'entraînement, et la perte QLIKE, standard pour évaluer les prévisions de volatilité~:
+\begin{equation}
+    \text{QLIKE} = \frac{1}{n}\sum_{t}\left(\frac{\sigma_t^{2}}{\hat{\sigma}_t^{2}} - \ln\frac{\sigma_t^{2}}{\hat{\sigma}_t^{2}} - 1\right).
+\end{equation}
+Contrairement au $R^{2}$, la perte QLIKE pénalise davantage la sous-estimation du risque que sa surestimation, ce qui correspond au point de vue de la gestion des risques.
+
+\section{M1~: prévoir le signe du gap d'ouverture}
+
+\subsection{Modèles de référence et modèles appris}
+Un modèle n'a de valeur que par comparaison avec ce qu'on obtiendrait sans lui. Nous comparons trois familles de modèles~: une régression logistique régularisée (pénalité L2), une forêt aléatoire et un \textit{gradient boosting}, à des références simples (toujours prévoir une hausse, prévision aléatoire, prolongement du rendement de la veille). Les hyperparamètres sont choisis sur la validation uniquement~; les modèles à base d'arbres sont fortement contraints (profondeur limitée, au moins 40 observations par feuille), car 1\,885 observations d'entraînement suffisent à un modèle trop flexible pour apprendre le bruit.
+
+\begin{table}[H]
+    \centering
+    \small
+    \renewcommand{\arraystretch}{1.25}
+    \caption{Performance des modèles M1 sur la validation (520 observations, spécification A)}
+    \label{tab:m1_validation}
+    \begin{tabularx}{\linewidth}{>{\raggedright\arraybackslash}X c c c c}
+        \rowcolor{HeaderBlue}
+        \textcolor{white}{\textbf{Modèle}} & \textcolor{white}{\textbf{AUC}} & \textcolor{white}{\textbf{MCC}} & \textcolor{white}{\textbf{Brier}} & \textcolor{white}{\textbf{Exactitude}} \\
+        \textit{Gradient boosting}           & 0,630 & 0,158 & 0,228 & 63,1~\% \\
+        Logistique -- sentiment seul          & 0,620 & 0,109 & 0,231 & 60,8~\% \\
+        Logistique -- sentiment et contrôles  & 0,618 & 0,156 & 0,231 & 62,5~\% \\
+        Forêt aléatoire                       & 0,609 & 0,140 & 0,240 & 56,5~\% \\
+        Logistique -- contrôles seuls         & 0,483 & 0,013 & 0,240 & 60,6~\% \\
+        \rowcolor{gray!15}
+        Référence~: toujours hausse           & 0,500 & 0,000 & 0,386 & 60,6~\% \\
+        \rowcolor{gray!15}
+        Référence~: hasard                    & 0,494 & $-0{,}032$ & 0,337 & 48,5~\% \\
+        \rowcolor{gray!15}
+        Référence~: rendement de la veille    & 0,485 & $-0{,}039$ & 0,280 & 48,3~\% \\
+    \end{tabularx}
+\end{table}
+
+Le tableau~\ref{tab:m1_validation} appelle trois remarques. D'abord, la règle \og toujours hausse \fg{} atteint 60,6~\% d'exactitude avec une AUC de 0,50~: elle illustre pourquoi l'exactitude seule est trompeuse. Ensuite, les variables de marché seules n'ont aucun pouvoir prédictif (AUC de 0,48), alors que le sentiment seul atteint 0,62~: le signal ne provient pas du mouvement de la veille. Enfin, les modèles non linéaires n'apportent qu'un gain limité par rapport à la régression logistique (0,630 contre 0,618 sur la validation), et ce gain disparaît en validation glissante (section~\ref{sec:m1_wf}).
+
+Le notebook de modélisation contenait une quatrième référence, un simple seuil sur le sentiment de la nuit entière (16h00--9h30), dont l'AUC atteint 0,698. Ce chiffre n'est pas comparable aux autres~: cette fenêtre inclut le pré-marché, et ne relève donc pas de la spécification A. Il est discuté avec la spécification C à la section~\ref{sec:m1_specs}.
+
+\subsection{Interprétation des coefficients}
+Les variables de sentiment sont fortement corrélées entre elles~: le sentiment de la fenêtre 16h00--4h00 contient celui de la fenêtre 16h00--minuit. Leurs facteurs d'inflation de la variance dépassent 10 (jusqu'à 42,8), ce qui rend les coefficients instables et non interprétables. Pour l'interprétation, nous avons retiré les deux variables les plus colinéaires (sentiment moyen et dispersion de la fenêtre 16h00--4h00)~; le VIF maximal redescend à 8,6. Les coefficients standardisés sont convertis en rapports de cotes~: un rapport de 1,35 signifie qu'une hausse d'un écart-type de la variable multiplie par 1,35 la cote d'un gap positif.
+
+\begin{table}[H]
+    \centering
+    \small
+    \renewcommand{\arraystretch}{1.25}
+    \caption{Principaux coefficients de la régression logistique après retrait des variables colinéaires (variables standardisées)}
+    \label{tab:m1_coefficients}
+    \begin{tabularx}{\linewidth}{>{\raggedright\arraybackslash}X c c}
+        \rowcolor{HeaderBlue}
+        \textcolor{white}{\textbf{Variable}} & \textcolor{white}{\textbf{Coefficient}} & \textcolor{white}{\textbf{Rapport de cotes}} \\
+        Variation du sentiment par rapport à la nuit précédente & 0,300 & 1,35 \\
+        Amplitude moyenne sur 5 jours                           & 0,220 & 1,25 \\
+        Sentiment moyen des trois dernières nuits              & 0,141 & 1,15 \\
+        Amplitude de la veille                                  & $-0{,}123$ & 0,88 \\
+        Sentiment de la fenêtre 16h00--minuit                   & 0,111 & 1,12 \\
+        Attention anormale (16h00--4h00)                        & 0,097 & 1,10 \\
+        Gap de la veille                                        & $-0{,}082$ & 0,92 \\
+    \end{tabularx}
+\end{table}
+
+Tous les coefficients de sentiment sont positifs, comme attendu. La variable la plus influente est la \emph{variation} du sentiment d'une nuit à l'autre~: c'est moins le niveau absolu de l'opinion qui compte que son évolution. Le coefficient négatif du gap de la veille traduit un léger retournement des gaps d'un jour à l'autre.
+
+L'importance par permutation, calculée sur la validation, confirme ce résultat pour le \textit{gradient boosting} (figure~\ref{fig:m1_importance}). Elle mesure la perte d'AUC lorsqu'une variable est mélangée au hasard. Les cinq variables les plus importantes sont toutes des variables de sentiment, et le bloc sentiment représente environ 91~\% de l'importance totale.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.75\linewidth]{media/06_fig_importance_permutation.png}
+    \caption{Importance par permutation des variables du modèle M1 (\textit{gradient boosting}, validation)~; en bleu, les variables de sentiment}
+    \label{fig:m1_importance}
+\end{figure}
+
+\subsection{Stabilité dans le temps~: validation glissante}
+\label{sec:m1_wf}
+
+\begin{table}[H]
+    \centering
+    \small
+    \renewcommand{\arraystretch}{1.25}
+    \caption{AUC de M1 en validation glissante (4 plis de 60 jours, décembre 2020 -- novembre 2021)}
+    \label{tab:m1_wf}
+    \begin{tabularx}{\linewidth}{>{\raggedright\arraybackslash}X c c c c c}
+        \rowcolor{HeaderBlue}
+        \textcolor{white}{\textbf{Modèle}} & \textcolor{white}{\textbf{Moyenne}} & \textcolor{white}{\textbf{Écart-type}} & \textcolor{white}{\textbf{Minimum}} & \textcolor{white}{\textbf{Maximum}} & \textcolor{white}{\textbf{Plis $>$ 0,5}} \\
+        Logistique -- sentiment seul         & 0,607 & 0,024 & 0,580 & 0,638 & 4/4 \\
+        Logistique -- sentiment et contrôles & 0,595 & 0,026 & 0,580 & 0,634 & 4/4 \\
+        \textit{Gradient boosting}           & 0,582 & 0,036 & 0,536 & 0,615 & 4/4 \\
+        Forêt aléatoire                      & 0,578 & 0,025 & 0,542 & 0,595 & 4/4 \\
+        Logistique -- contrôles seuls        & 0,485 & 0,043 & 0,433 & 0,537 & 1/4 \\
+    \end{tabularx}
+\end{table}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.85\linewidth]{media/06_fig_walkforward.png}
+    \caption{AUC hors échantillon de M1 pour chaque pli de la validation glissante}
+    \label{fig:m1_wf}
+\end{figure}
+
+En validation glissante (tableau~\ref{tab:m1_wf} et figure~\ref{fig:m1_wf}), tous les modèles utilisant le sentiment dépassent 0,5 sur les quatre plis, avec une AUC moyenne comprise entre 0,58 et 0,61 et une faible dispersion. Les variables de marché seules restent au niveau du hasard. Le modèle le plus simple, la régression logistique sur le sentiment seul, est aussi le plus performant et le plus stable~: la relation est essentiellement linéaire, et la complexité supplémentaire des arbres n'est pas justifiée. Conformément au principe de parcimonie, \textbf{la régression logistique est retenue comme modèle de référence} pour la suite.
+
+\subsection{Ablations et tests de falsification}
+Une ablation consiste à retirer ou à modifier un ingrédient du modèle et à mesurer la perte de performance. Les deux dernières lignes du tableau~\ref{tab:ablations} sont des tests de falsification~: si le modèle utilise réellement le sentiment dans le bon sens, inverser le signe du sentiment dans les données de test doit faire passer l'AUC sous 0,5, et le permuter au hasard doit la ramener vers 0,5.
+
+\begin{table}[H]
+    \centering
+    \small
+    \renewcommand{\arraystretch}{1.25}
+    \caption{Ablations et tests de falsification (régression logistique, validation glissante)}
+    \label{tab:ablations}
+    \begin{tabularx}{\linewidth}{>{\raggedright\arraybackslash}X c c c}
+        \rowcolor{HeaderBlue}
+        \textcolor{white}{\textbf{Variante}} & \textcolor{white}{\textbf{Variables}} & \textcolor{white}{\textbf{AUC moyenne}} & \textcolor{white}{\textbf{Écart au modèle complet}} \\
+        Modèle complet                                & 18 & 0,595 & -- \\
+        Sans le sentiment (marché seul)               &  8 & 0,485 & $-0{,}110$ \\
+        Sentiment seul                                & 10 & 0,607 & $+0{,}012$ \\
+        Sans le volume de messages                    & 15 & 0,598 & $+0{,}003$ \\
+        Fenêtre coupée à minuit (spécification B)     & 12 & 0,567 & $-0{,}029$ \\
+        \rowcolor{gray!15}
+        Sentiment inversé dans le test (falsification) & 18 & 0,395 & $-0{,}200$ \\
+        \rowcolor{gray!15}
+        Sentiment permuté (placebo)                   & 18 & 0,478 & $-0{,}118$ \\
+    \end{tabularx}
+\end{table}
+
+Les quatre vérifications sont concluantes. Le retrait du sentiment fait tomber l'AUC au niveau du hasard~; l'inversion de son signe la fait chuter à 0,395, ce qui prouve que le modèle exploite bien la direction du sentiment~; sa permutation la ramène près de 0,5. Le volume de messages n'apporte rien au-delà de la direction de l'opinion. Enfin, le signal survit à une coupure plus précoce à minuit, avec une perte modérée.
+
+\subsection{Part anticipatrice et part contemporaine du signal}
+\label{sec:m1_specs}
+Le tableau~\ref{tab:m1_specs} compare les trois spécifications de variables, avec le même modèle et les mêmes plis.
+
+\begin{table}[H]
+    \centering
+    \small
+    \renewcommand{\arraystretch}{1.25}
+    \caption{Performance de M1 selon la fenêtre de sentiment (régression logistique)}
+    \label{tab:m1_specs}
+    \begin{tabularx}{\linewidth}{>{\raggedright\arraybackslash}X c c c c}
+        \rowcolor{HeaderBlue}
+        \textcolor{white}{\textbf{Spécification}} & \textcolor{white}{\textbf{AUC validation}} & \textcolor{white}{\textbf{AUC glissante}} & \textcolor{white}{\textbf{MCC}} & \textcolor{white}{\textbf{Brier}} \\
+        A -- stricte (16h00--4h00)       & 0,618 & 0,595 & 0,157 & 0,231 \\
+        B -- coupée à minuit             & 0,585 & 0,567 & 0,080 & 0,236 \\
+        C -- nuit complète (16h00--9h30) & 0,777 & 0,757 & 0,399 & 0,188 \\
+        Contrôles de marché seuls        & 0,482 & 0,485 & 0,023 & 0,241 \\
+    \end{tabularx}
+\end{table}
+
+Avec la nuit complète, l'AUC glissante atteint 0,757~; avec la fenêtre arrêtée à 4h00, elle vaut 0,595. L'écart, 0,16 point, représente 63~\% du pouvoir prédictif apparent ($(0{,}757 - 0{,}595)/(0{,}757 - 0{,}5)$). Il correspond à des messages publiés pendant le pré-marché, alors que le prix d'ouverture est déjà en formation. Une AUC de 0,76 serait donc trompeuse~: elle mesure en grande partie une information contemporaine du prix. \textbf{Le chiffre retenu dans ce mémoire est celui de la spécification A}, qui ne mesure que l'information disponible avant toute cotation.
+
+\subsection{Robustesse}
+\paragraph{Par titre et pour un titre jamais vu.} Sur la validation, l'AUC du modèle est comprise entre 0,58 (Meta) et 0,67 (Amazon) selon les titres. Pour tester la capacité de généralisation, nous avons entraîné le modèle sur quatre titres et l'avons évalué sur le cinquième, jamais vu à l'entraînement (\textit{leave-one-ticker-out}). L'AUC obtenue est comprise entre 0,595 (Nvidia) et 0,667 (Apple), avec une moyenne de 0,622~: le signal n'est pas propre à une action et se transfère à un titre inconnu du modèle.
+
+\paragraph{Signal propre au titre ou effet de marché~?} Lorsque la cible devient le gap en excès de la moyenne des cinq titres, l'AUC glissante passe de 0,595 à 0,549. Le signal reste présent, ce qui montre qu'une partie est propre à chaque action~; la perte de 0,046 point indique toutefois qu'une part non négligeable correspond à un mouvement commun des titres technologiques.
+
+\paragraph{Calibration.} Un modèle peut bien classer les jours tout en annonçant des probabilités fausses. La figure~\ref{fig:m1_calibration} montre que les probabilités du modèle restent proches de la diagonale. Une recalibration par régression isotonique améliore le score de Brier sur les données qui ont servi à l'ajuster ($-5{,}2~\%$), mais le dégrade sur des données nouvelles ($+3{,}1~\%$)~: elle surajuste. Les probabilités brutes sont donc conservées. Leur lien avec une grandeur économique est net~: le gap moyen passe de $-0{,}96~\%$ pour le décile des jours les moins bien notés à $+1{,}00~\%$ pour le décile des mieux notés.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\linewidth]{media/06_fig_calibration_roc.png}
+    \caption{Courbe de calibration (à gauche) et courbes ROC (à droite) du modèle M1 sur la validation}
+    \label{fig:m1_calibration}
+\end{figure}
+
+\subsection{Évaluation finale sur le bloc de test}
+Le bloc de test (décembre 2021 -- mars 2022) n'a été utilisé à aucune étape du choix des variables, des modèles ou des hyperparamètres. Les modèles sont réentraînés sur l'entraînement et la validation réunis, avec la spécification et les hyperparamètres fixés auparavant.
+
+\begin{table}[H]
+    \centering
+    \small
+    \renewcommand{\arraystretch}{1.25}
+    \caption{Performance de M1 sur le bloc de test (62 jours, 310 observations)}
+    \label{tab:m1_test}
+    \begin{tabularx}{\linewidth}{>{\raggedright\arraybackslash}X c c c c}
+        \rowcolor{HeaderBlue}
+        \textcolor{white}{\textbf{Modèle}} & \textcolor{white}{\textbf{AUC}} & \textcolor{white}{\textbf{MCC}} & \textcolor{white}{\textbf{Brier}} & \textcolor{white}{\textbf{Exactitude}} \\
+        \textit{Gradient boosting}           & 0,676 & 0,234 & 0,238 & 58,7~\% \\
+        Logistique -- sentiment seul         & 0,663 & 0,225 & 0,234 & 60,3~\% \\
+        Logistique -- sentiment et contrôles & 0,662 & 0,216 & 0,235 & 60,0~\% \\
+        Logistique -- contrôles seuls        & 0,539 & 0,115 & 0,257 & 53,6~\% \\
+        \rowcolor{gray!15}
+        Référence~: toujours hausse          & 0,500 & 0,000 & 0,481 & 51,0~\% \\
+    \end{tabularx}
+\end{table}
+
+Sur le test, les modèles fondés sur le sentiment atteignent une AUC d'environ 0,66 à 0,68, et une exactitude supérieure de 8 à 9 points à la règle naïve (tableau~\ref{tab:m1_test}). Ces valeurs sont plus élevées qu'en validation glissante, mais elles reposent sur 62 jours seulement. Un bootstrap par blocs de jours, qui tient compte de la dépendance entre les cinq titres d'une même journée, donne pour le \textit{gradient boosting} un intervalle de confiance à 95~\% de [0,598~; 0,746]. L'intervalle est large mais exclut nettement 0,5. Compte tenu de cette incertitude, nous retenons comme ordre de grandeur du pouvoir prédictif du sentiment une AUC d'environ 0,60, obtenue en validation glissante sur une période plus longue.
+
+Il faut rappeler que cette prévision est faite à 4h00, avec les messages de la nuit~: elle est mesurable par rapport à l'information disponible à $\tau^{n}_{t}$, mais pas par rapport à celle de la clôture de la veille, où une position sur le gap doit être prise (section~\ref{sec:cadre_theorique}). Le chapitre~5 a montré que le sentiment de la nuit précédente n'a aucun lien avec le gap du lendemain. Le chapitre~7 mesure ce que devient ce pouvoir prédictif lorsque la position est décidée la veille.
+
+\section{M2~: la séance, un résultat négatif démontré}
+\label{sec:m2}
+Montrer qu'un signal est absent est plus exigeant que d'en trouver un~: il faut établir que la recherche a été sérieuse et qu'elle avait la puissance nécessaire pour détecter un effet s'il existait. Nous procédons en trois temps.
+
+\paragraph{Un contrôle positif.} Le même processus -- mêmes variables, mêmes modèles, mêmes plis -- est appliqué à la séance et au gap (tableau~\ref{tab:m2}). Pour la séance, toutes les AUC sont comprises entre 0,47 et 0,52~; pour le gap, elles atteignent 0,56 à 0,61 dès que le sentiment est utilisé. Le processus détecte donc un signal lorsqu'il existe~: son absence sur la séance est une propriété du marché, et non une défaillance de la méthode.
+
+\begin{table}[H]
+    \centering
+    \small
+    \renewcommand{\arraystretch}{1.25}
+    \caption{AUC en validation glissante~: séance (M2) et gap (contrôle positif), mêmes variables et mêmes plis}
+    \label{tab:m2}
+    \begin{tabularx}{\linewidth}{>{\raggedright\arraybackslash}X >{\raggedright\arraybackslash}p{3cm} c c}
+        \rowcolor{HeaderBlue}
+        \textcolor{white}{\textbf{Variables}} & \textcolor{white}{\textbf{Modèle}} & \textcolor{white}{\textbf{Séance}} & \textcolor{white}{\textbf{Gap}} \\
+        Sentiment seul           & logistique & 0,509 & 0,608 \\
+        Sentiment seul           & \textit{boosting} & 0,525 & 0,578 \\
+        Sentiment et contrôles   & logistique & 0,486 & 0,600 \\
+        Sentiment et contrôles   & \textit{boosting} & 0,475 & 0,565 \\
+        Contrôles seuls          & logistique & 0,487 & 0,486 \\
+        Contrôles seuls          & \textit{boosting} & 0,473 & 0,485 \\
+    \end{tabularx}
+\end{table}
+
+\paragraph{La puissance statistique.} Les cinq titres d'un même jour réagissent aux mêmes chocs de marché~; le nombre d'observations effectivement indépendantes est donc majoré par le nombre de jours, soit 548. Avec cet effectif, une corrélation est détectable au seuil de 5~\% avec une puissance de 80~\% dès qu'elle dépasse 0,119 en valeur absolue. La corrélation entre le sentiment 16h00--4h00 et la séance vaut $-0{,}044$, bien en dessous de ce seuil, alors que celle avec le gap (0,235) le dépasse largement. Nous pouvons donc exclure, avec une puissance de 80~\%, une corrélation supérieure à 0,12 entre le sentiment nocturne et la séance.
+
+\paragraph{Une recherche exhaustive.} Le signal pourrait n'apparaître que dans certaines conditions. Nous avons testé sept variantes~: les jours de sentiment extrême, très négatif ou très positif, les jours de forte ou de faible attention, et l'intensité du sentiment sans son signe. Aucune ne dépasse une AUC de 0,523. Avec sept tests, la probabilité d'obtenir au moins un faux positif au seuil de 5~\% serait d'environ 30~\%~; même sans correction de Bonferroni, aucune variante ne présente de signal.
+
+La conclusion est donc robuste~: le sentiment nocturne ne contient aucune information exploitable sur la séance. Cette absence est cohérente avec l'efficience semi-forte au sens de \textcite{fama1970}~: l'information de la nuit est intégrée dans le prix d'ouverture, en une seule fois. La figure~\ref{fig:decomposition} résume ce contraste. Elle montre aussi que la séance représente la plus grande part des mouvements quotidiens (1,71~\% d'amplitude moyenne contre 1,20~\% pour le gap)~: la composante prévisible est la plus petite.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\linewidth]{media/07_fig_decomposition.png}
+    \caption{Corrélation entre le sentiment de la nuit entière et chaque composante du rendement (à gauche) et amplitude moyenne de ces composantes (à droite)}
+    \label{fig:decomposition}
+\end{figure}
+
+\section{M3~: prévoir le risque}
+Prévoir la direction d'un rendement est difficile, car toute prévisibilité est rapidement exploitée. Prévoir son \emph{amplitude} est plus accessible~: la volatilité est persistante, et cette persistance n'est pas directement exploitable par un arbitrage. La question n'est donc pas de savoir si l'attention est liée à la volatilité, mais si elle apporte une information \emph{au-delà de la volatilité passée}.
+
+\subsection{Spécification et estimation}
+La variable expliquée est le logarithme de l'amplitude de séance. Le modèle de référence utilise les effets fixes par titre et quatre mesures de l'amplitude passée~: la veille, l'avant-veille et les moyennes sur 5 et 20 jours. Cette structure autorégressive correspond à la discrétisation d'un processus à retour vers la moyenne, dans l'esprit de l'interprétation d'Ornstein--Uhlenbeck de la section~\ref{sec:cadre_theorique}. Nous y ajoutons quatre variables de sentiment de la fenêtre 16h00--4h00~: l'attention anormale, le volume de messages, la dispersion et le sentiment moyen.
+
+Les cinq titres d'un même jour subissent les mêmes chocs~: leurs résidus sont corrélés. Les erreurs-types sont donc groupées par date, ce qui les augmente en moyenne de 19~\% par rapport aux erreurs-types usuelles. Ce sont elles que nous reportons.
+
+\begin{table}[H]
+    \centering
+    \small
+    \renewcommand{\arraystretch}{1.25}
+    \caption{Modèle M3~: logarithme de l'amplitude de séance (2\,585 observations, erreurs-types groupées par date)}
+    \label{tab:m3_insample}
+    \begin{tabularx}{\linewidth}{>{\raggedright\arraybackslash}X c c c}
+        \rowcolor{HeaderBlue}
+        \textcolor{white}{\textbf{Variable}} & \textcolor{white}{\textbf{Coefficient}} & \textcolor{white}{\textbf{Statistique $t$}} & \textcolor{white}{\textbf{$p$-value}} \\
+        Amplitude de la veille (log)              & 0,233 & 8,10 & $< 0{,}001$ \\
+        Amplitude de l'avant-veille (log)         & 0,097 & 3,26 & 0,001 \\
+        Amplitude moyenne sur 5 jours (log)       & 0,183 & 2,91 & 0,004 \\
+        Amplitude moyenne sur 20 jours (log)      & 0,295 & 5,58 & $< 0{,}001$ \\
+        Attention anormale nocturne (z)           & 0,038 & 1,91 & 0,057 \\
+        Volume de messages nocturne (z)           & 0,053 & 2,72 & 0,007 \\
+        Dispersion du sentiment nocturne (z)      & $-0{,}020$ & $-2{,}28$ & 0,023 \\
+        Sentiment moyen nocturne (z)              & $-0{,}045$ & $-4{,}14$ & $< 0{,}001$ \\
+    \end{tabularx}
+
+    \vspace{0.2cm}
+    {\footnotesize $R^{2}$~: effets fixes seuls 0,222~; + volatilité passée 0,487~; + attention anormale 0,514~; + bloc sentiment complet 0,521.}
+\end{table}
+
+L'ajout du bloc sentiment augmente le $R^{2}$ de 3,4 points par rapport au modèle de volatilité passée (test de Fisher emboîté~: $F = 45{,}5$). Deux effets ressortent. D'une part, un volume de messages inhabituellement élevé annonce une séance plus agitée. D'autre part, le sentiment moyen a un effet négatif et très significatif~: une nuit pessimiste est suivie d'une séance plus volatile qu'une nuit optimiste. Cette asymétrie rappelle l'effet de levier bien connu sur les marchés actions, selon lequel les mauvaises nouvelles augmentent davantage la volatilité que les bonnes. L'attention anormale, très significative seule, perd sa significativité au seuil de 5~\% en présence du volume de messages, avec lequel elle est corrélée.
+
+\subsection{Évaluation hors échantillon}
+Le $R^{2}$ estimé sur tout l'échantillon est optimiste. Le tableau~\ref{tab:m3_oos} compare les modèles en validation glissante (4 plis de 60 jours, soit les 240 derniers jours de la période, de mars 2021 à mars 2022), avec une régression ridge et un \textit{gradient boosting}.
+
+\begin{table}[H]
+    \centering
+    \small
+    \renewcommand{\arraystretch}{1.25}
+    \caption{Modèle M3 en validation glissante~: $R^{2}$ hors échantillon et perte QLIKE}
+    \label{tab:m3_oos}
+    \begin{tabularx}{\linewidth}{>{\raggedright\arraybackslash}X c c c}
+        \rowcolor{HeaderBlue}
+        \textcolor{white}{\textbf{Modèle}} & \textcolor{white}{\textbf{$R^{2}$ hors échantillon}} & \textcolor{white}{\textbf{Écart-type}} & \textcolor{white}{\textbf{QLIKE}} \\
+        Ridge~: volatilité passée et attention      & 0,559 & 0,045 & 0,361 \\
+        \textit{Gradient boosting}~: volatilité passée et attention & 0,555 & 0,042 & 0,359 \\
+        Ridge~: volatilité passée seule             & 0,535 & 0,061 & 0,394 \\
+        Référence naïve~: amplitude de la veille    & 0,309 & 0,104 & 0,674 \\
+    \end{tabularx}
+\end{table}
+
+Hors échantillon, l'attention nocturne augmente le $R^{2}$ de 2,5 points (de 0,535 à 0,559) et réduit la perte QLIKE de 8~\% (de 0,394 à 0,361), ce qui signifie en particulier que le risque est moins souvent sous-estimé. Le \textit{gradient boosting} ne fait pas mieux que la régression ridge~: la relation est essentiellement linéaire. Ce gain, modeste mais stable, rejoint le résultat de \textcite{audrino2020}.
+
+\section{Application actuarielle~: Value-at-Risk conditionnelle}
+
+\subsection{Construction et test}
+Si l'attention nocturne annonce une séance agitée, la Value-at-Risk du jour devrait être ajustée en conséquence. Nous comparons deux VaR à 95~\% du rendement quotidien~:
+\begin{itemize}
+    \item \textbf{la VaR inconditionnelle}~: le quantile à 5~\% des rendements de l'échantillon d'entraînement, identique tous les jours~;
+    \item \textbf{la VaR conditionnelle}~: le quantile à 5~\% des rendements standardisés de l'entraînement, multiplié par l'amplitude prévue par M3 pour le jour considéré.
+\end{itemize}
+La VaR conditionnelle reprend la structure $\text{VaR}_{\alpha,t} = q_{\alpha}\,\hat{\sigma}_t$ de la section~\ref{sec:cadre_theorique}, mais utilise un quantile empirique plutôt que le quantile de la loi normale, ce qui évite de supposer des rendements gaussiens. Les deux VaR sont évaluées sur les 240 jours de la validation glissante (1\,195 observations).
+
+Une VaR à 95~\% bien spécifiée doit être dépassée 5~\% du temps. Le test de \textcite{kupiec1995} vérifie le nombre de dépassements~: avec $x$ dépassements sur $n$ jours et $\hat{\pi} = x/n$, la statistique
+\begin{equation}
+    LR_{uc} = -2\ln\left[(1-\alpha)^{n-x}\alpha^{x}\right] + 2\ln\left[(1-\hat{\pi})^{n-x}\hat{\pi}^{x}\right]
+\end{equation}
+suit une loi du $\chi^{2}$ à un degré de liberté. Le test de \textcite{christoffersen1998} vérifie en outre que les dépassements ne sont pas regroupés dans le temps~: une VaR dont les dépassements surviennent tous pendant la même crise est dangereuse, même si leur nombre total est correct.
+
+\subsection{Résultats sur le rendement quotidien}
+
+\begin{table}[H]
+    \centering
+    \small
+    \renewcommand{\arraystretch}{1.25}
+    \caption{Backtest de la VaR à 95~\% du rendement quotidien (1\,195 observations)}
+    \label{tab:var_cc}
+    \begin{tabularx}{\linewidth}{>{\raggedright\arraybackslash}p{2.8cm} *{5}{>{\centering\arraybackslash}X}}
+        \rowcolor{HeaderBlue}
+        \textcolor{white}{\textbf{VaR}} & \textcolor{white}{\textbf{Dépass.}} & \textcolor{white}{\textbf{Taux}} & \textcolor{white}{\textbf{$p$ Kupiec}} & \textcolor{white}{\textbf{VaR moyenne}} & \textcolor{white}{\textbf{Perte moyenne au-delà}} \\
+        Inconditionnelle & 40 & 3,35~\% & 0,005 & $-4{,}52~\%$ & $-6{,}30~\%$ \\
+        Conditionnelle   & 37 & 3,10~\% & 0,001 & $-4{,}16~\%$ & $-5{,}38~\%$ \\
+    \end{tabularx}
+\end{table}
+
+Le tableau~\ref{tab:var_cc} montre que la VaR conditionnelle domine la VaR inconditionnelle sur trois critères. Elle immobilise moins de capital en moyenne (4,16~\% contre 4,52~\%), elle est dépassée moins souvent (37 fois contre 40), et les pertes les jours de dépassement sont moins sévères~: la perte moyenne au-delà de la VaR, qui estime l'\textit{Expected Shortfall}, s'améliore de 14,7~\%. L'\textit{Expected Shortfall} est la mesure de risque retenue par Bâle III pour le risque de marché et correspond à la \textit{Tail-VaR} utilisée en actuariat.
+
+Les deux VaR sont néanmoins rejetées par le test de Kupiec, mais pour un défaut commun~: elles sont trop \emph{prudentes}, avec environ 3~\% de dépassements au lieu de 5~\%. Le quantile estimé sur la période d'entraînement, qui inclut le krach de mars 2020, est trop sévère pour la période d'évaluation, plus calme. Titre par titre, la VaR conditionnelle passe le test conjoint de Christoffersen pour les cinq titres, alors que la VaR inconditionnelle l'échoue pour Amazon et n'enregistre aucun dépassement pour Apple, signe d'un niveau inadapté à ce titre (tableau~\ref{tab:christoffersen}).
+
+\begin{table}[H]
+    \centering
+    \small
+    \renewcommand{\arraystretch}{1.25}
+    \caption{Tests de couverture et d'indépendance par titre~: $p$-values des tests de Kupiec ($p_{uc}$), d'indépendance ($p_{ind}$) et conjoint ($p_{cc}$)}
+    \label{tab:christoffersen}
+    \begin{tabularx}{\linewidth}{>{\raggedright\arraybackslash}X c c c c c c}
+        \rowcolor{HeaderBlue}
+        \textcolor{white}{\textbf{Titre}} & \multicolumn{3}{c}{\textcolor{white}{\textbf{VaR inconditionnelle}}} & \multicolumn{3}{c}{\textcolor{white}{\textbf{VaR conditionnelle}}} \\
+        \rowcolor{gray!15}
+         & taux & $p_{uc}$ & $p_{cc}$ & taux & $p_{uc}$ & $p_{cc}$ \\
+        AAPL & 0,0~\% & -- & -- & 2,1~\% & 0,020 & 0,065 \\
+        AMZN & 1,3~\% & 0,002 & 0,007 & 3,3~\% & 0,208 & 0,235 \\
+        META & 2,5~\% & 0,050 & 0,147 & 4,2~\% & 0,542 & 0,599 \\
+        NVDA & 5,5~\% & 0,747 & 0,949 & 2,1~\% & 0,021 & 0,069 \\
+        TSLA & 7,6~\% & 0,088 & 0,096 & 3,8~\% & 0,376 & 0,676 \\
+    \end{tabularx}
+\end{table}
+
+Ce tableau révèle le principal défaut d'une VaR inconditionnelle unique~: son taux de dépassement va de 0~\% pour Apple à 7,6~\% pour Tesla. Elle est beaucoup trop prudente pour les titres calmes et insuffisante pour le plus volatil. En s'adaptant à la volatilité prévue de chaque titre, la VaR conditionnelle ramène les taux entre 2,1~\% et 4,2~\%. La figure~\ref{fig:var} illustre cette adaptation dans le temps~: la VaR conditionnelle s'élargit lors des épisodes agités, notamment au début de 2022.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\linewidth]{media/07_fig_VaR.png}
+    \caption{VaR à 95~\% conditionnelle et inconditionnelle, et rendement quotidien moyen des cinq titres (validation glissante)}
+    \label{fig:var}
+\end{figure}
+
+\subsection{Tarification du risque de gap d'ouverture}
+Le risque de gap présente une particularité~: pendant la fermeture du marché, aucun ordre ne s'exécute, et un ordre stop ne protège pas contre un saut de prix à l'ouverture. Cette perte, subie et non gérable pendant la nuit, se rapproche d'un sinistre au sens assurantiel. Nous appliquons donc la même démarche à l'amplitude du gap, $\ln|\text{gap}_t|$, avec comme référence l'amplitude passée des gaps et la volatilité sur 20 jours.
+
+L'attention nocturne apporte ici un gain plus net~: le $R^{2}$ passe de 0,166 à 0,220, soit 5,4 points. Les variables significatives sont l'attention anormale (coefficient 0,217, $p < 0{,}001$) et la dispersion des opinions (0,079, $p = 0{,}009$), alors que le sentiment moyen ne l'est pas ($p = 0{,}85$). Ce qui annonce un gap de grande amplitude, c'est donc l'intensité et la divergence des échanges nocturnes, et non leur direction. Ce résultat ne dépend pas du pré-marché, puisque seules les variables de la fenêtre 16h00--4h00 sont utilisées.
+
+\begin{table}[H]
+    \centering
+    \small
+    \renewcommand{\arraystretch}{1.25}
+    \caption{Backtest de la VaR à 95~\% du gap d'ouverture (1\,195 observations)}
+    \label{tab:var_gap}
+    \begin{tabularx}{\linewidth}{>{\raggedright\arraybackslash}p{2.8cm} *{5}{>{\centering\arraybackslash}X}}
+        \rowcolor{HeaderBlue}
+        \textcolor{white}{\textbf{VaR du gap}} & \textcolor{white}{\textbf{Dépass.}} & \textcolor{white}{\textbf{Taux}} & \textcolor{white}{\textbf{$p$ Kupiec}} & \textcolor{white}{\textbf{VaR moyenne}} & \textcolor{white}{\textbf{Perte moyenne au-delà}} \\
+        Inconditionnelle & 40 & 3,35~\% & 0,005 & $-2{,}79~\%$ & $-4{,}32~\%$ \\
+        Conditionnelle   & 52 & 4,35~\% & 0,293 & $-2{,}21~\%$ & $-2{,}39~\%$ \\
+    \end{tabularx}
+\end{table}
+
+Pour le gap, la VaR conditionnelle est \textbf{acceptée par le test de Kupiec} (4,35~\% de dépassements, $p = 0{,}29$), alors que la VaR inconditionnelle est rejetée (tableau~\ref{tab:var_gap}). Elle immobilise en moyenne 21~\% de capital en moins, et les pertes au-delà de la VaR sont bien moins sévères ($-2{,}39~\%$ contre $-4{,}32~\%$). Titre par titre, elle passe le test conjoint de Christoffersen pour les cinq titres. L'attention sociale nocturne constitue donc un facteur de tarification du risque de gap d'ouverture, alors même qu'elle n'apporte presque aucune information sur la direction de ce gap.
+
+\subsection{Limites}
+Trois limites doivent être soulignées. Premièrement, les VaR sont évaluées sur 240 jours, qui recouvrent la période du bloc de test~: aucun hyperparamètre n'y a été ajusté, mais l'échantillon reste court. Deuxièmement, l'information utilisée est disponible à 4h00, alors que le rendement quotidien et le gap commencent à la clôture de la veille~; une partie du mouvement peut déjà s'être produite lors de la séance d'après-clôture (16h00--20h00). Ces VaR s'interprètent donc comme des mesures de risque révisées avant l'ouverture, au moment où le pré-marché permet d'ajuster l'exposition. Troisièmement, les deux VaR du rendement quotidien restent trop prudentes~; une réestimation régulière du quantile, sur une fenêtre glissante, permettrait de corriger ce défaut.
+
+\section{Conclusion}
+Ce cinquième sprint a transformé les constats de l'analyse exploratoire en modèles évalués hors échantillon, avec un protocole conçu pour exclure toute fuite d'information~: sélection des variables selon l'heure à laquelle elles sont connues, normalisation causale, découpage chronologique avec embargo, et tests automatiques dont un test placebo sur 200 permutations.
+
+Les résultats confirment et précisent ceux du chapitre~5. Le sentiment nocturne mesuré avant 4h00 prévoit le signe du gap avec une AUC d'environ 0,60 en validation glissante, stable dans le temps, présente pour les cinq titres et transférable à un titre jamais vu. Les variables de marché seules n'ont aucun pouvoir prédictif, et le modèle le plus simple, la régression logistique, est aussi le plus stable. Environ 63~\% du pouvoir prédictif apparent de la nuit complète provient toutefois du pré-marché~; nous ne le retenons pas. Sur la séance, l'absence de signal est démontrée avec un contrôle positif et une analyse de puissance, conformément à l'hypothèse d'efficience. Enfin, l'attention nocturne améliore modestement mais significativement la prévision du risque, et permet de construire une VaR du gap d'ouverture validée par les tests de Kupiec et de Christoffersen.
+
+Un pouvoir prédictif statistique ne garantit pas une stratégie rentable. La prévision de M1 n'est disponible qu'à 4h00, alors qu'une position sur le gap doit être prise la veille à 16h00, et les coûts de transaction n'ont pas encore été pris en compte. Le chapitre suivant construit des stratégies d'investissement à partir de ces prévisions et les évalue dans des conditions réalistes.
+

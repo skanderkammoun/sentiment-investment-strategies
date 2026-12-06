@@ -1,0 +1,119 @@
+\documentclass[12pt,a4paper]{article}
+% =====================================================================
+%  PAGE DE GARDE -- Mémoire de fin d'études, Master en Actuariat
+%  Compiler avec pdfLaTeX. Les deux logos doivent se trouver dans media/
+% =====================================================================
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[french]{babel}
+\usepackage[default,semibold]{sourcesanspro}
+\usepackage[margin=0pt]{geometry}
+\usepackage{graphicx}
+\usepackage{xcolor}
+\usepackage{tikz}
+\usetikzlibrary{calc}
+\usepackage{microtype}
+
+% --- Couleurs de l'Institut du Risque et de l'Assurance / Le Mans Université
+\definecolor{LMUbleu}{RGB}{40,57,121}     % bleu marine
+\definecolor{LMUrouge}{RGB}{229,68,47}    % rouge corail
+\definecolor{LMUgris}{RGB}{110,114,128}   % gris texte secondaire
+\definecolor{LMUclair}{RGB}{238,240,246}  % fond très clair
+
+\pagestyle{empty}
+
+\begin{document}
+\begin{tikzpicture}[remember picture, overlay]
+
+  % ---------- Bandeau vertical gauche ----------
+  \fill[LMUbleu] (current page.north west) rectangle ([xshift=16mm]current page.south west);
+  \fill[LMUrouge] ([xshift=16mm]current page.north west) rectangle ([xshift=17.6mm]current page.south west);
+
+  % ---------- Motif géométrique (triangles) dans le bandeau ----------
+  \foreach \y/\o in {40/0.18, 58/0.10, 76/0.22, 94/0.08, 112/0.15}{
+    \fill[white, opacity=\o]
+      ([xshift=2mm, yshift=-\y mm]current page.north west) --
+      ([xshift=14mm, yshift=-\y mm-7mm]current page.north west) --
+      ([xshift=2mm, yshift=-\y mm-14mm]current page.north west) -- cycle;
+  }
+  \foreach \y/\o in {190/0.15, 208/0.08, 226/0.20, 244/0.10}{
+    \draw[white, opacity=\o, line width=0.6pt]
+      ([xshift=14mm, yshift=-\y mm]current page.north west) --
+      ([xshift=2mm, yshift=-\y mm-7mm]current page.north west) --
+      ([xshift=14mm, yshift=-\y mm-14mm]current page.north west) -- cycle;
+  }
+
+  % ---------- Triangles décoratifs, coin inférieur droit ----------
+  \fill[LMUclair] ([xshift=-58mm, yshift=0mm]current page.south east) --
+                  (current page.south east) --
+                  ([yshift=58mm]current page.south east) -- cycle;
+  \fill[LMUrouge, opacity=0.85] ([xshift=-22mm]current page.south east) --
+                  (current page.south east) --
+                  ([yshift=22mm]current page.south east) -- cycle;
+  \draw[LMUbleu, opacity=0.35, line width=0.7pt]
+      ([xshift=-40mm, yshift=12mm]current page.south east) --
+      ([xshift=-12mm, yshift=12mm]current page.south east) --
+      ([xshift=-12mm, yshift=40mm]current page.south east) -- cycle;
+
+  % ---------- Logos ----------
+  \node[anchor=north west, inner sep=0] at ([xshift=30mm, yshift=-17mm]current page.north west)
+       {\includegraphics[height=19mm]{media/logo_esprit.png}};
+  \node[anchor=north east, inner sep=0] at ([xshift=-16mm, yshift=-19.5mm]current page.north east)
+       {\includegraphics[height=15mm]{media/logo_ira.png}};
+  \draw[LMUgris!40, line width=0.5pt]
+       ([xshift=30mm, yshift=-44mm]current page.north west) --
+       ([xshift=-16mm, yshift=-44mm]current page.north east);
+
+  % ---------- Type de document ----------
+  \node[anchor=west, text=LMUgris] at ([xshift=30mm, yshift=-60mm]current page.north west)
+       {\fontsize{11}{13}\selectfont\textls[180]{MÉMOIRE DE FIN D'ÉTUDES}};
+
+  % ---------- Bandeau du diplôme ----------
+  \fill[LMUbleu] ([xshift=17.6mm, yshift=-68mm]current page.north west) rectangle
+                 ([yshift=-86mm]current page.north east);
+  \fill[LMUrouge] ([xshift=17.6mm, yshift=-86mm]current page.north west) rectangle
+                 ([xshift=110mm, yshift=-87.4mm]current page.north west);
+  \node[anchor=west, text=white] at ([xshift=30mm, yshift=-77mm]current page.north west)
+       {\fontsize{24}{28}\selectfont\bfseries MASTER EN ACTUARIAT};
+
+  % ---------- Spécialité ----------
+  \node[anchor=west] at ([xshift=30mm, yshift=-98mm]current page.north west)
+       {\fontsize{12.5}{15}\selectfont\color{LMUgris}Spécialité~:\enspace
+        \color{LMUbleu}\bfseries Data Science \& Actuariat};
+
+  % ---------- Titre du mémoire ----------
+  \fill[LMUrouge] ([xshift=30mm, yshift=-121mm]current page.north west) rectangle
+                  ([xshift=48mm, yshift=-122.4mm]current page.north west);
+  \node[anchor=north west, text width=150mm, align=left, text=LMUbleu, inner sep=0]
+       at ([xshift=30mm, yshift=-128mm]current page.north west)
+       {\fontsize{26}{33}\selectfont\bfseries
+        Stratégies d'investissement basées\\ sur l'analyse de sentiment\\ des réseaux sociaux};
+
+  % ---------- Auteur et encadrante ----------
+  \node[anchor=base west, text=LMUrouge] at ([xshift=30mm, yshift=-196mm]current page.north west)
+       {\fontsize{9.5}{12}\selectfont\textls[120]{RÉALISÉ PAR}};
+  \node[anchor=base west, text=LMUbleu] at ([xshift=30mm, yshift=-205mm]current page.north west)
+       {\fontsize{15}{18}\selectfont\bfseries Skander KAMMOUN};
+  \node[anchor=base west, text=LMUgris] at ([xshift=30mm, yshift=-211.5mm]current page.north west)
+       {\fontsize{10}{12}\selectfont Étudiant en Master Actuariat};
+  \node[anchor=base west, text=LMUrouge] at ([xshift=108mm, yshift=-196mm]current page.north west)
+       {\fontsize{9.5}{12}\selectfont\textls[120]{ENCADRÉ PAR}};
+  \node[anchor=base west, text=LMUbleu] at ([xshift=108mm, yshift=-205mm]current page.north west)
+       {\fontsize{15}{18}\selectfont\bfseries Mme Amel HEDHLI};
+  \node[anchor=base west, text=LMUgris] at ([xshift=108mm, yshift=-211.5mm]current page.north west)
+       {\fontsize{10}{12}\selectfont Encadrante académique};
+  \draw[LMUgris!40, line width=0.5pt]
+       ([xshift=102mm, yshift=-191mm]current page.north west) --
+       ([xshift=102mm, yshift=-214mm]current page.north west);
+
+  % ---------- Pied de page : établissements et année ----------
+  \node[anchor=south west, text width=130mm, align=left, inner sep=0]
+       at ([xshift=30mm, yshift=24mm]current page.south west)
+       {\fontsize{9}{12}\selectfont\color{LMUgris}
+        École Supérieure Privée d'Ingénierie et de Technologies (ESPRIT), Tunis\\
+        Institut du Risque et de l'Assurance, Le Mans Université\\[3mm]
+        \fontsize{11}{13}\selectfont\color{LMUbleu}\bfseries Année universitaire 2025--2026};
+
+\end{tikzpicture}
+\null
+\end{document}

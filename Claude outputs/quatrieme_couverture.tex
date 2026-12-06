@@ -1,0 +1,95 @@
+\documentclass[12pt,a4paper]{article}
+% =====================================================================
+%  QUATRIÈME DE COUVERTURE -- Mémoire de fin d'études, Master en Actuariat
+%  Même identité visuelle que la page de garde (bandeau en miroir, à droite).
+%  Compiler avec pdfLaTeX. Les deux logos doivent se trouver dans media/
+% =====================================================================
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[english,french]{babel}
+\usepackage[default,semibold]{sourcesanspro}
+\usepackage[margin=0pt]{geometry}
+\usepackage{graphicx}
+\usepackage{xcolor}
+\usepackage{tikz}
+\usepackage{microtype}
+
+\definecolor{LMUbleu}{RGB}{40,57,121}
+\definecolor{LMUrouge}{RGB}{229,68,47}
+\definecolor{LMUgris}{RGB}{110,114,128}
+\definecolor{LMUclair}{RGB}{238,240,246}
+
+\pagestyle{empty}
+
+% Titre de rubrique : petit libellé corail espacé
+\newcommand{\rubrique}[1]{{\fontsize{10}{12}\selectfont\bfseries\color{LMUrouge}\textls[150]{#1}}\par\vspace{2.2mm}}
+
+\begin{document}
+\begin{tikzpicture}[remember picture, overlay]
+
+  % ---------- Bandeau vertical droit (miroir de la couverture) ----------
+  \fill[LMUbleu] (current page.north east) rectangle ([xshift=-16mm]current page.south east);
+  \fill[LMUrouge] ([xshift=-16mm]current page.north east) rectangle ([xshift=-17.6mm]current page.south east);
+  \foreach \y/\o in {40/0.18, 58/0.10, 76/0.22, 94/0.08, 112/0.15}{
+    \fill[white, opacity=\o]
+      ([xshift=-2mm, yshift=-\y mm]current page.north east) --
+      ([xshift=-14mm, yshift=-\y mm-7mm]current page.north east) --
+      ([xshift=-2mm, yshift=-\y mm-14mm]current page.north east) -- cycle;
+  }
+  \foreach \y/\o in {190/0.15, 208/0.08, 226/0.20, 244/0.10}{
+    \draw[white, opacity=\o, line width=0.6pt]
+      ([xshift=-14mm, yshift=-\y mm]current page.north east) --
+      ([xshift=-2mm, yshift=-\y mm-7mm]current page.north east) --
+      ([xshift=-14mm, yshift=-\y mm-14mm]current page.north east) -- cycle;
+  }
+
+  % ---------- Triangles décoratifs, coin inférieur gauche ----------
+  \fill[LMUclair] ([xshift=58mm]current page.south west) --
+                  (current page.south west) --
+                  ([yshift=58mm]current page.south west) -- cycle;
+  \fill[LMUrouge, opacity=0.85] ([xshift=22mm]current page.south west) --
+                  (current page.south west) --
+                  ([yshift=22mm]current page.south west) -- cycle;
+
+  % ---------- En-tête : type de document et titre ----------
+  \node[anchor=north west, inner sep=0, text width=158mm, align=left]
+       at ([xshift=18mm, yshift=-24mm]current page.north west)
+       {\fontsize{9.5}{12}\selectfont\color{LMUgris}\textls[160]{MÉMOIRE DE FIN D'ÉTUDES — MASTER EN ACTUARIAT}\\[3mm]
+        \fontsize{17}{21}\selectfont\bfseries\color{LMUbleu}
+        Stratégies d'investissement basées sur l'analyse\\ de sentiment des réseaux sociaux\\[2mm]
+        \fontsize{11}{13}\selectfont\mdseries\color{LMUgris}Skander KAMMOUN\enspace·\enspace
+        Encadrante~: Mme Amel HEDHLI};
+  \fill[LMUrouge] ([xshift=18mm, yshift=-60mm]current page.north west) rectangle
+                  ([xshift=36mm, yshift=-61.2mm]current page.north west);
+
+  % ---------- Résumé et abstract ----------
+  \node[anchor=north west, inner sep=0, text width=158mm, align=justify]
+       at ([xshift=18mm, yshift=-70mm]current page.north west)
+       {\fontsize{10.2}{13.6}\selectfont\color{black!85}
+        \rubrique{RÉSUMÉ}
+        Ce mémoire évalue si le sentiment exprimé par les investisseurs sur les réseaux sociaux contient une information exploitable pour l'investissement. À partir de 3,7 millions de messages publiés sur StockTwits à propos de cinq grandes valeurs technologiques américaines (Apple, Amazon, Meta, Nvidia et Tesla) entre janvier 2020 et mars 2022, et scorés par le modèle de langage FinBERT, nous distinguons le rendement de nuit (gap d'ouverture) du rendement de séance, dans un cadre probabiliste qui garantit qu'aucune information future n'est utilisée. Le sentiment nocturne mesuré avant 4h00 prévoit le signe du gap avec une AUC d'environ 0,60 hors échantillon, mais il ne contient aucune information sur la séance~: l'information de la nuit est intégrée au prix dès l'ouverture. Décidées la veille à la clôture, les stratégies fondées sur ce signal ne sont rentables qu'en deçà de 5,8 à 10,8 points de base de coûts et n'égalent pas le simple achat des titres. En revanche, l'attention nocturne améliore la prévision de la volatilité et permet de construire une Value-at-Risk du gap d'ouverture validée par les tests de Kupiec et de Christoffersen. Le sentiment des réseaux sociaux ne permet donc pas de battre le marché, mais il aide à en mesurer le risque.\par
+        \vspace{2.2mm}
+        {\bfseries\color{LMUbleu}Mots-clés~:} analyse de sentiment~; réseaux sociaux~; FinBERT~; gap d'ouverture~; efficience des marchés~; backtesting~; Value-at-Risk conditionnelle~; actuariat.\par
+        \vspace{7mm}
+        \rubrique{ABSTRACT}
+        \foreignlanguage{english}{This thesis examines whether investor sentiment expressed on social media contains information that can be exploited for investment. Using 3.7 million StockTwits messages about five large US technology stocks (Apple, Amazon, Meta, Nvidia and Tesla) from January 2020 to March 2022, scored with the FinBERT language model, we separate the overnight return (opening gap) from the intraday return, within a probabilistic framework that rules out any use of future information. Overnight sentiment measured before 4:00 a.m. predicts the sign of the gap with an out-of-sample AUC of about 0.60, but carries no information about the trading session: overnight information is fully priced at the open. When positions are decided at the previous close, sentiment-based strategies are profitable only below 5.8 to 10.8 basis points of transaction costs and do not match a simple buy-and-hold benchmark. Overnight attention, however, improves volatility forecasts and yields a Value-at-Risk for the opening gap that passes the Kupiec and Christoffersen tests. Social media sentiment therefore does not beat the market, but it helps to measure its risk.}\par
+        \vspace{2.2mm}
+        {\bfseries\color{LMUbleu}Keywords:} \foreignlanguage{english}{sentiment analysis; social media; FinBERT; opening gap; market efficiency; backtesting; conditional Value-at-Risk; actuarial science.}};
+
+  % ---------- Pied : logos, établissements et année ----------
+  \draw[LMUgris!40, line width=0.5pt]
+       ([xshift=62mm, yshift=36mm]current page.south west) --
+       ([xshift=-24mm, yshift=36mm]current page.south east);
+  \node[anchor=south west, inner sep=0] at ([xshift=62mm, yshift=14mm]current page.south west)
+       {\includegraphics[height=15mm]{media/logo_esprit.png}};
+  \node[anchor=south east, inner sep=0] at ([xshift=-24mm, yshift=16mm]current page.south east)
+       {\includegraphics[height=12mm]{media/logo_ira.png}};
+  \node[anchor=north west, inner sep=0, text width=125mm, align=left]
+       at ([xshift=62mm, yshift=11mm]current page.south west)
+       {\fontsize{8.5}{11}\selectfont\color{LMUgris}ESPRIT, Tunis\enspace·\enspace
+        Institut du Risque et de l'Assurance, Le Mans Université\\
+        {\color{LMUbleu}\bfseries Année universitaire 2025--2026}};
+
+\end{tikzpicture}
+\null
+\end{document}
