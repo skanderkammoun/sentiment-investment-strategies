@@ -1,6 +1,6 @@
-,FinBERT de base,FinBERT fine-tuné
-long_only_055,0.0,0.0
-long_only_extreme,0.0,0.0
-extreme_ls_060,0.0,0.0
-proportional_ls,0.0,0.0
-risk_scaled_ls,0.0,0.0
+,finbert-tone (base),ProsusAI (base),ProsusAI fine-tuné
+long_only_055,0.0,0.0,0.0
+long_only_extreme,0.0,0.0,0.0
+extreme_ls_060,0.0,0.0,0.0
+proportional_ls,0.0,0.0,0.0
+risk_scaled_ls,0.0,0.0,0.0

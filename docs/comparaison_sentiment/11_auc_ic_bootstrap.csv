@@ -1,0 +1,7 @@
+modèle,version,AUC test,IC 95 %
+sentiment seul,finbert-tone (base),0.5970602931379081,[0.520 ; 0.673]
+sentiment seul,ProsusAI (base),0.6573117921385744,[0.579 ; 0.738]
+sentiment seul,ProsusAI fine-tuné,0.6449033977348434,[0.559 ; 0.724]
+tout,finbert-tone (base),0.5368504330446369,[0.457 ; 0.614]
+tout,ProsusAI (base),0.5988924050632912,[0.522 ; 0.672]
+tout,ProsusAI fine-tuné,0.6024733510992671,[0.529 ; 0.673]

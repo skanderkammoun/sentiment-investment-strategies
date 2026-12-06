@@ -101,22 +101,30 @@ Résultat sur le test (252 999 tweets jamais vus) : **AUC 0,644 → 0,892**, acc
 
 ---
 
-### 7. Comparaison FinBERT de base / FinBERT fine-tuné — `src/notebooks/7_comparaison_sentiment/`
+### 7. Comparaison des modèles FinBERT — `src/notebooks/7_comparaison_sentiment/`
 
-Aucune étiquette d'auteur : on compare deux modèles NLP, avec exactement la même chaîne (seul le score de chaque tweet change).
+Aucune étiquette d'auteur : on compare trois modèles NLP, avec exactement la même chaîne (seul le score de chaque tweet change).
+
+| Version | Modèle |
+|---|---|
+| `origine` | `yiyanghkust/finbert-tone` de base (modèle de la chaîne 04 à 09) |
+| `prosus` | `ProsusAI/finbert` de base, point de départ du fine-tuning (scores : `5_finbert_finetune/inference_finbert_prosus_base`) |
+| `ft` | `ProsusAI/finbert` fine-tuné sur StockTwits |
+
+Le gain total est décomposé en deux étapes : (1) changer de modèle de base (`origine` → `prosus`), (2) le fine-tuning seul (`prosus` → `ft`).
 
 | Fichier | Rôle | Produit |
 |---|---|---|
 | `panel_lib.py` | copie exacte du notebook 03 (vérifiée) | — |
 | `features_lib.py` | copie exacte des variables du notebook 05 (vérifiée) | — |
-| `10_panel_comparaison` | un panel par modèle (`origine` = FinBERT de base, `ft` = fine-tuné) | `comparaison_sentiment/panel_{origine,ft}.csv` |
-| `11_M1_comparaison` | M1 (signe du gap), appris sur valid, évalué une fois sur test, bootstrap apparié | `PREDICTIONS_M1_TEST_{origine,ft}.csv`, `docs/comparaison_sentiment/11_*` |
+| `10_panel_comparaison` | un panel par modèle | `comparaison_sentiment/panel_{origine,prosus,ft}.csv` |
+| `11_M1_comparaison` | M1 (signe du gap), appris sur valid, évalué une fois sur test, bootstrap apparié | `PREDICTIONS_M1_TEST_{origine,prosus,ft}.csv`, `docs/comparaison_sentiment/11_*` |
 | `12_M2_M3_comparaison` | M2 (séance) et M3 (risque, VaR 5 %), même protocole | `docs/comparaison_sentiment/12_*` |
 | `13_Backtest_comparaison` | stratégies du notebook 09, lag 0 (plafond) et lag 1 (réalisable) | `docs/comparaison_sentiment/13_*` |
 
 ## Source du sentiment (décision du 6 décembre 2026)
 
-Toute la chaîne (notebooks 05 à 09) utilise le sentiment du **FinBERT de base seul**, sans les étiquettes Bullish/Bearish des auteurs (`data/processed/comparaison_sentiment/panel_origine.csv`). Le dossier 7 compare ce modèle au FinBERT fine-tuné. Les anciens résultats, avec le sentiment hybride (étiquettes + FinBERT), sont conservés dans `archive/resultats_hybride_2026-12-06/`.
+Toute la chaîne (notebooks 05 à 09) utilise le sentiment du **FinBERT de base seul** (`yiyanghkust/finbert-tone`), sans les étiquettes Bullish/Bearish des auteurs (`data/processed/comparaison_sentiment/panel_origine.csv`). Le dossier 7 compare ce modèle à ProsusAI de base et au ProsusAI fine-tuné. Les anciens résultats, avec le sentiment hybride (étiquettes + FinBERT), sont conservés dans `archive/resultats_hybride_2026-12-06/`.
 
 ## Archive (`archive/`)
 

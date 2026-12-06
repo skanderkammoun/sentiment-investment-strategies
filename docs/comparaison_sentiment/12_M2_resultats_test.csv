@@ -1,4 +1,10 @@
-modèle,AUC de base,AUC fine-tuné,écart,IC 95 % de l'écart,IC 95 % AUC fine-tuné,part des tirages où le fine-tuné gagne
-sentiment seul,0.5442125869465617,0.5387146486734141,-0.005497938273147596,[-0.075 ; +0.060],[0.453 ; 0.636],0.439
-tout,0.5087675455037695,0.5061435295097672,-0.0026240159940023045,[-0.052 ; +0.049],[0.415 ; 0.593],0.458
-contrôles seuls,0.44000166604190094,0.44000166604190094,0.0,[+0.000 ; +0.000],[0.351 ; 0.538],0.0
+modèle,version,AUC test,IC 95 %
+sentiment seul,finbert-tone (base),0.5442125869465617,[0.461 ; 0.630]
+sentiment seul,ProsusAI (base),0.5246782456578782,[0.437 ; 0.620]
+sentiment seul,ProsusAI fine-tuné,0.5387146486734141,[0.453 ; 0.636]
+tout,finbert-tone (base),0.5087675455037695,[0.421 ; 0.596]
+tout,ProsusAI (base),0.49768836686242657,[0.403 ; 0.591]
+tout,ProsusAI fine-tuné,0.5061435295097672,[0.415 ; 0.593]
+contrôles seuls,finbert-tone (base),0.44000166604190094,[0.351 ; 0.538]
+contrôles seuls,ProsusAI (base),0.44000166604190094,[0.351 ; 0.538]
+contrôles seuls,ProsusAI fine-tuné,0.44000166604190094,[0.351 ; 0.538]

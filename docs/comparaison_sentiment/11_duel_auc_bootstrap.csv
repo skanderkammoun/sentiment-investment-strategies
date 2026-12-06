@@ -1,3 +1,7 @@
-modèle,AUC de base,IC 95 % de base,AUC fine-tuné,IC 95 % fine-tuné,écart,IC 95 % de l'écart,part des tirages où le fine-tuné gagne
-sentiment seul,0.5970602931379081,[0.520 ; 0.673],0.6449033977348434,[0.559 ; 0.724],0.047843104596935304,[-0.018 ; +0.110],0.927
-tout,0.5368504330446369,[0.457 ; 0.614],0.6024733510992671,[0.529 ; 0.673],0.06562291805463027,[+0.004 ; +0.127],0.98
+modèle,étape,AUC avant,AUC après,écart,IC 95 % de l'écart,part des tirages où « après » gagne
+sentiment seul,étape 1 : changer de modèle (finbert-tone -> ProsusAI de base),0.5970602931379081,0.6573117921385744,0.060251499000666286,[+0.009 ; +0.110],0.9855
+sentiment seul,étape 2 : fine-tuning seul (ProsusAI de base -> fine-tuné),0.6573117921385744,0.6449033977348434,-0.012408394403730982,[-0.055 ; +0.033],0.2845
+sentiment seul,total (finbert-tone -> ProsusAI fine-tuné),0.5970602931379081,0.6449033977348434,0.047843104596935304,[-0.018 ; +0.110],0.927
+tout,étape 1 : changer de modèle (finbert-tone -> ProsusAI de base),0.5368504330446369,0.5988924050632912,0.06204197201865436,[+0.015 ; +0.112],0.993
+tout,étape 2 : fine-tuning seul (ProsusAI de base -> fine-tuné),0.5988924050632912,0.6024733510992671,0.003580946035975918,[-0.041 ; +0.048],0.5525
+tout,total (finbert-tone -> ProsusAI fine-tuné),0.5368504330446369,0.6024733510992671,0.06562291805463027,[+0.004 ; +0.127],0.98
