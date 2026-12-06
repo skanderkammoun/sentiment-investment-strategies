@@ -7,3 +7,4 @@ source_data_trouve_stocktwits/
 
 # Modèles et checkpoints FinBERT (plusieurs Go)
 /models/
+__pycache__/

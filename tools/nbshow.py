@@ -7,7 +7,7 @@ NBDIR = r"C:\Users\semy4\OneDrive\Bureau\Fintech_project\src\notebooks"
 
 def path(nom):
     # Un nom seul est cherché dans tous les sous-dossiers de src/notebooks (1_donnees, 2_panel_eda, ...)
-    if os.path.sep in nom:
+    if os.path.sep in nom or "/" in nom:
         return nom
     for racine, _, fichiers in os.walk(NBDIR):
         if nom in fichiers:
