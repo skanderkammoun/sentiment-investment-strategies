@@ -166,7 +166,7 @@ Le présent rapport est organisé en plusieurs chapitres~:
     Contrôle des séries financières, harmonisation des horaires et nettoyage des textes adapté à chaque modèle d'analyse de sentiment.
 
     \item \textbf{Chapitre 4~: Sprint 3 -- Analyse de sentiment (NLP)} \\
-    Comparaison des approches lexicales (VADER, TextBlob) et d'un modèle de langage spécialisé (FinBERT), puis construction des indicateurs quotidiens de sentiment.
+    Approches lexicales (VADER, TextBlob) et modèles de langage spécialisés (FinBERT), choix du modèle utilisé dans la chaîne principale et construction du score de sentiment de chaque message.
 
     \item \textbf{Chapitre 5~: Sprint 4 -- Analyse exploratoire} \\
     Localisation du signal dans la journée boursière (nuit ou séance) et stabilité par titre et par régime de marché.
@@ -176,6 +176,9 @@ Le présent rapport est organisé en plusieurs chapitres~:
 
     \item \textbf{Chapitre 7~: Sprint 6 -- Construction des stratégies et backtesting} \\
     Règles de décision, protocole d'évaluation, performance nette de coûts face aux indices de référence et significativité statistique.
+
+    \item \textbf{Chapitre 8~: Sprint 7 -- Fine-tuning de FinBERT et comparaison des mesures de sentiment} \\
+    Ajustement d'un FinBERT sur les messages de StockTwits à l'aide des étiquettes déclarées par les auteurs, puis comparaison de trois modèles de langue sur l'ensemble de la chaîne, afin de savoir si la faiblesse du signal vient du marché ou de l'outil de mesure.
 \end{itemize}
 
 % --- CHAPITRE 1 ---
@@ -190,7 +193,7 @@ Ce projet de recherche a été réalisé dans le cadre du Master \textit{Actuari
 \section{Problématique}
 Selon l'hypothèse d'efficience informationnelle des marchés \parencite{fama1970}, toute information publique est rapidement intégrée dans les prix, ce qui devrait rendre impossible la réalisation de profits durables à partir de messages publiés sur les réseaux sociaux. Cette hypothèse laisse néanmoins une place à l'analyse~: entre la clôture de 16h00 et l'ouverture de 9h30, le marché américain est fermé alors que les investisseurs continuent de s'exprimer, et le prix d'ouverture doit absorber en une seule fois l'information accumulée pendant la nuit.
 
-La problématique centrale de cette recherche est donc la suivante~: \textbf{Le sentiment exprimé sur Twitter à propos d'une action contient-il une information exploitable --- statistiquement significative, économiquement rentable après coûts et robuste dans le temps --- pour construire une stratégie d'investissement systématique~?}
+La problématique centrale de cette recherche est donc la suivante~: \textbf{Le sentiment exprimé sur les réseaux sociaux (ici, la plateforme StockTwits) à propos d'une action contient-il une information exploitable --- statistiquement significative, économiquement rentable après coûts et robuste dans le temps --- pour construire une stratégie d'investissement systématique~?}
 
 Cette question se décompose en trois axes, qui structurent l'ensemble du rapport~:
 \begin{enumerate}
@@ -256,16 +259,13 @@ Le tableau~\ref{tab:etat_art} synthétise ces travaux et les relie à nos résul
 \end{table}
 
 \subsection{L'évolution de l'analyse prédictive~: des prix aux modèles de fondation}
-% SOURCE MANQUANTE : ajouter une référence pour chaque chiffre de cette sous-section (78,81 %, Chronos-2).
-Historiquement, la prédiction boursière reposait sur des modèles statistiques univariés analysant uniquement les prix, tels que les modèles ARIMA et SARIMA, dont les performances se dégradent sur des horizons longs. L'avènement de l'apprentissage profond, par l'intermédiaire des réseaux récurrents comme les LSTM (\textit{Long Short-Term Memory}), a permis de dépasser ces approches classiques, avec des précisions rapportées de l'ordre de 78,81~\% et une réduction de l'erreur quadratique moyenne (RMSE). Plus récemment, les modèles de fondation pour séries temporelles, à l'instar de Chronos-2, montrent que les prévisions multivariées (MV) peuvent surpasser les approches univariées (UV) en exploitant les structures communes entre plusieurs actifs.
+Historiquement, la prédiction boursière reposait sur des modèles statistiques univariés analysant uniquement les prix, tels que les modèles ARIMA et SARIMA, dont les performances se dégradent sur des horizons longs. L'avènement de l'apprentissage profond, par l'intermédiaire des réseaux récurrents comme les LSTM (\textit{Long Short-Term Memory}), a permis de dépasser ces approches classiques, avec une précision rapportée de 78,81~\% pour un réseau LSTM appliqué aux cours de grandes valeurs britanniques \parencite{jishtu2022}. Plus récemment, les modèles de fondation pour séries temporelles, à l'instar de Chronos-2, montrent que les prévisions multivariées (MV) peuvent surpasser les approches univariées (UV) en exploitant les structures communes entre plusieurs actifs \parencite{das2026}.
 
 \subsection{Le NLP financier~: des lexiques aux architectures Transformers}
-% SOURCE MANQUANTE : ajouter la référence du F-score de 76,3 % (VADER + SVM).
-La littérature distingue quatre générations d'outils d'analyse de texte financier~: les lexiques, l'apprentissage automatique classique, l'apprentissage profond, puis les grands modèles de langage (LLM). Parmi les approches lexicales, VADER \parencite{hutto2014} est conçu pour les réseaux sociaux~: il tient compte de l'intensité émotionnelle, des majuscules et de la ponctuation. Combiné à un classifieur SVM, il atteint un F-score de 76,3~\%. Les architectures \textit{Transformer}, telles que FinBERT \parencite{araci2019, huang2023}, dominent aujourd'hui la recherche~: elles interprètent chaque mot selon son contexte, ce qui les rend plus adaptées au vocabulaire financier, même si le sarcasme et l'argot des réseaux sociaux restent difficiles à traiter.
+La littérature distingue quatre générations d'outils d'analyse de texte financier~: les lexiques, l'apprentissage automatique classique, l'apprentissage profond, puis les grands modèles de langage (LLM). Parmi les approches lexicales, VADER \parencite{hutto2014} est conçu pour les réseaux sociaux~: il tient compte de l'intensité émotionnelle, des majuscules et de la ponctuation. Appliqué à des tweets et combiné à un classifieur SVM, il atteint un F-score de 76,3~\% pour prévoir le sens du cours \parencite{koukaras2022}. Les architectures \textit{Transformer}, telles que FinBERT \parencite{araci2019, huang2023}, dominent aujourd'hui la recherche~: elles interprètent chaque mot selon son contexte, ce qui les rend plus adaptées au vocabulaire financier, même si le sarcasme et l'argot des réseaux sociaux restent difficiles à traiter.
 
 \subsection{Synergie des données et gestion du bruit}
-% SOURCE MANQUANTE : ajouter les références des chiffres 78,75 % et +3,2 à 7,8 points.
-Les études récentes soulignent l'intérêt de combiner plusieurs types de données. Associer des indicateurs techniques classiques (moyennes mobiles à 5, 10 et 15 jours) au sentiment issu de flux d'actualités RSS permet d'atteindre une précision de 78,75~\%. La fusion de plusieurs sources textuelles, comme la presse financière et Twitter, améliorerait les performances de 3,2 à 7,8 points de pourcentage par rapport à une source unique. La littérature met toutefois en garde contre l'intégration de données trop hétérogènes~: combiner des classes d'actifs très différentes (actions et taux d'intérêt, par exemple) dans un même modèle dégrade les prévisions en ajoutant du bruit plutôt que du signal.
+Les études récentes soulignent l'intérêt de combiner plusieurs types de données. Associer des indicateurs techniques classiques (moyennes mobiles à 5, 10 et 15 jours) au sentiment issu de flux d'actualités RSS fait passer la précision de 64,32~\% à 78,75~\% \parencite{bharathi2017}. Selon la revue systématique de \textcite{zhao2026}, qui porte sur 87 études, les modèles qui combinent les séries de prix et les textes dépassent ceux qui n'utilisent qu'une seule source de 3,2 à 5,8 points de pourcentage de précision directionnelle. La littérature met toutefois en garde contre l'intégration de données trop hétérogènes~: combiner des classes d'actifs très différentes (actions et taux d'intérêt, par exemple) dans un même modèle dégrade les prévisions en ajoutant du bruit plutôt que du signal.
 
 \subsection{Critique de l'existant et positionnement de notre projet}
 Malgré ces avancées, plusieurs limites méthodologiques persistent dans l'évaluation des modèles quantitatifs~:
@@ -507,7 +507,7 @@ Les données textuelles constituent la matière première de notre analyse de se
 Les réseaux sociaux permettent de capter l'humeur des investisseurs particuliers en temps réel. Leur principal avantage est leur réactivité face aux événements de marché. Leur principal inconvénient est la présence d'un \og bruit \fg{} important (messages non pertinents, spams, comptes automatisés) et l'usage fréquent du sarcasme, difficile à interpréter automatiquement.
 
 \textbf{1. StockTwits} \\
-StockTwits est une plateforme de microblogging conçue spécifiquement pour les investisseurs et les \textit{traders}. Les utilisateurs y emploient des \og \textit{cashtags} \fg{} (par exemple \texttt{\$AAPL} pour Apple) pour indiquer le titre dont ils parlent. C'est la source sociale la plus ciblée, car les discussions y portent exclusivement sur la finance. L'extraction est réalisée via l'API officielle de la plateforme.
+StockTwits est une plateforme de microblogging conçue spécifiquement pour les investisseurs et les \textit{traders}. Les utilisateurs y emploient des \og \textit{cashtags} \fg{} (par exemple \texttt{\$AAPL} pour Apple) pour indiquer le titre dont ils parlent. C'est la source sociale la plus ciblée, car les discussions y portent exclusivement sur la finance. Les auteurs peuvent en outre attacher à leur message une étiquette \og haussier \fg{} (\textit{Bullish}) ou \og baissier \fg{} (\textit{Bearish}), qui exprime leur opinion déclarée. Les messages de notre étude proviennent d'un jeu de données StockTwits déjà constitué, téléchargé sur la plateforme Kaggle \parencite{caoyun2022}~: il rassemble les messages bruts publiés sur les cinq titres de janvier 2020 à mars 2022, avec les étiquettes haussier et baissier attribuées par leurs auteurs (section~\ref{sec:kaggle}).
 
 \begin{figure}[H]
     \centering
@@ -532,8 +532,7 @@ L'intégration conjointe de ces deux forums permet de couvrir deux profils d'inv
 \end{figure}
 
 \textbf{3. Twitter / X} \\
-Twitter (devenu X) constitue historiquement la source de référence de la littérature sur le sentiment boursier. Depuis 2023, la plateforme a fortement restreint l'accès gratuit à son API, et le coût des accès payants rend impossible la collecte directe d'un historique de plusieurs années. Le corpus Twitter de notre étude, qui compte plus de 3,9 millions de messages, a donc été constitué à partir de jeux de données publics diffusés sur la plateforme Kaggle (voir section~\ref{sec:kaggle}).
-% À VÉRIFIER : nom exact du jeu de données Kaggle, auteur et lien.
+Twitter (devenu X) constitue historiquement la source de référence de la littérature sur le sentiment boursier. Depuis 2023, la plateforme a fortement restreint l'accès gratuit à son API, et le coût des accès payants rend impossible la collecte directe d'un historique de plusieurs années. Pour cette raison, aucun corpus Twitter n'a pu être constitué sur la période étudiée, et Twitter n'est pas utilisé dans la suite du mémoire. Le corpus textuel de l'étude est donc un corpus de messages StockTwits publiés entre janvier 2020 et mars 2022, téléchargé sous la forme d'un jeu de données déjà constitué sur la plateforme Kaggle, \textit{StockTwits\_2020\_2022\_Raw} \parencite{caoyun2022} (voir section~\ref{sec:kaggle}). Ces messages, souvent appelés \og tweets \fg{} par analogie, en ont le format court.
 
 \begin{figure}[H]
     \centering
@@ -641,6 +640,30 @@ L'API Tiingo est appréciée des analystes quantitatifs pour la qualité de ses 
     \label{fig:tiingo}
 \end{figure}
 
+\section{Sources explorées et sources retenues}
+Toutes les sources présentées ci-dessus ont été étudiées, mais toutes n'ont pas été retenues pour l'analyse. Pour des raisons d'accès, de profondeur historique et de cohérence, la chaîne d'analyse des chapitres~5 à~8 repose sur un nombre restreint de sources (tableau~\ref{tab:sources_retenues}).
+
+\begin{table}[H]
+    \centering
+    \small
+    \renewcommand{\arraystretch}{1.25}
+    \caption{Sources explorées et sources effectivement utilisées}
+    \label{tab:sources_retenues}
+    \begin{tabularx}{\linewidth}{>{\raggedright\arraybackslash}p{3.4cm} >{\centering\arraybackslash}p{2cm} >{\raggedright\arraybackslash}X}
+        \rowcolor{HeaderBlue}
+        \textcolor{white}{\textbf{Source}} & \textcolor{white}{\textbf{Utilisée}} & \textcolor{white}{\textbf{Usage ou raison de l'exclusion}} \\
+        StockTwits (via Kaggle)    & oui & corpus textuel unique de l'étude (4,2 millions de messages bruts, 3,7 millions après traitement) \\
+        Tiingo                     & oui & prix quotidiens des cinq actions (ouverture, clôture, plus haut, plus bas, volume) \\
+        Yahoo Finance              & oui & ETF SPY, utilisé comme référence de marché \\
+        Twitter / X                & non & accès à l'API devenu payant~; aucun historique 2020--2022 disponible \\
+        Reddit                     & non & collecté à titre exploratoire, non utilisé~: l'analyse repose sur une source sociale unique (voir ci-dessous) \\
+        Flux RSS, News API         & non & collectés à titre exploratoire, non utilisés~: l'étude porte sur l'opinion des investisseurs particuliers, et la presse publie peu pendant la nuit, période centrale de l'étude \\
+        Alpha Vantage              & non & limites de requêtes de la version gratuite~; données quotidiennes suffisantes pour l'étude \\
+    \end{tabularx}
+\end{table}
+
+Le choix d'une source sociale unique a un avantage méthodologique~: tous les messages proviennent de la même population d'investisseurs et suivent les mêmes conventions (\textit{cashtags}, étiquettes haussier/baissier), ce qui évite de mélanger des signaux de natures différentes.
+
 \section{Conclusion}
 
 Ce premier sprint a permis d'établir les fondations de notre projet à travers la collecte et la structuration des données financières et textuelles. En surmontant les contraintes d'accès aux données et en exploitant des sources hétérogènes (API financières, réseaux sociaux et presse), nous avons constitué un corpus hybride, dont la traçabilité est assurée par l'outil de versionnage DVC. Cette phase d'ingénierie des données est déterminante pour la suite du projet, car la qualité, la propreté et la granularité des informations extraites conditionnent directement la fiabilité de l'analyse de sentiment et des stratégies d'investissement.
@@ -654,7 +677,7 @@ Ce chapitre correspond au deuxième sprint de notre projet. Il est consacré au 
 L'objectif principal de cette phase est de préparer les données pour les modèles, en traitant séparément les deux flux d'information~:
 \begin{itemize}
     \item \textbf{Les données financières~:} vérification de l'intégrité des séries temporelles, gestion des valeurs manquantes et analyse des valeurs aberrantes (\textit{outliers}).
-    \item \textbf{Les données textuelles~:} harmonisation des horodatages et application d'un nettoyage adapté à chaque modèle d'analyse de sentiment évalué (VADER, TextBlob et FinBERT).
+    \item \textbf{Les données textuelles~:} harmonisation des horodatages des messages StockTwits et application d'un nettoyage adapté à chaque modèle d'analyse de sentiment évalué (VADER, TextBlob et FinBERT).
 \end{itemize}
 
 \section{Traitement des données financières}
@@ -663,10 +686,10 @@ L'objectif principal de cette phase est de préparer les données pour les modè
 Une analyse statistique a ensuite été menée pour détecter d'éventuelles valeurs aberrantes. Les diagrammes en boîte (\textit{boxplots}) ont révélé certaines valeurs au-delà des bornes usuelles. Une vérification au cas par cas a confirmé qu'il ne s'agissait pas d'erreurs de données, mais de mouvements réels et parfois extrêmes du marché, comme le krach de mars 2020 ou les réactions aux publications de résultats. Ces valeurs ont donc été conservées.
 
 \section{Traitement des données textuelles}
-Après la fusion des différentes sources textuelles (jeux de données Kaggle, réseaux sociaux et flux RSS), le processus de nettoyage doit être adapté aux exigences de chaque algorithme d'analyse de sentiment.
+Le corpus brut de StockTwits est livré sous la forme de plusieurs fichiers, qui ont été fusionnés, puis débarrassés des doublons (même identifiant, ou même texte publié le même jour sur le même titre). Le processus de nettoyage doit ensuite être adapté aux exigences de chaque algorithme d'analyse de sentiment.
 
 \subsection{Standardisation temporelle (conversion UTC vers l'heure de New York)}
-Afin d'assurer une synchronisation exacte avec le marché boursier américain, nous avons normalisé l'horodatage de l'ensemble du corpus textuel. La majorité des messages étant enregistrés en temps universel coordonné (UTC), ils ont été convertis à l'heure locale de New York (fuseau \texttt{America/New\_York}), qui intègre automatiquement le passage entre l'heure normale (EST) et l'heure d'été (EDT). Cette conversion est indispensable pour classer précisément les messages publiés avant l'ouverture (\textit{pre-market}), pendant la séance et après la clôture (\textit{post-market})~: une erreur d'une heure suffirait à faire passer un message de la nuit à la séance, et donc à introduire une fuite d'information.
+Afin d'assurer une synchronisation exacte avec le marché boursier américain, nous avons normalisé l'horodatage de l'ensemble du corpus textuel. Dans les fichiers bruts de StockTwits, l'heure de publication est enregistrée en temps universel coordonné (UTC, signalé par le suffixe \texttt{Z}). Elle a été convertie à l'heure locale de New York (fuseau \texttt{America/New\_York}), qui intègre automatiquement le passage entre l'heure normale (EST) et l'heure d'été (EDT)~; la date et l'heure locales sont ensuite conservées dans le jeu de données traité. Le chapitre~5 vérifie, à partir de l'activité des investisseurs, que cette conversion a bien été appliquée. Cette conversion est indispensable pour classer précisément les messages publiés avant l'ouverture (\textit{pre-market}), pendant la séance et après la clôture (\textit{post-market})~: une erreur d'une heure suffirait à faire passer un message de la nuit à la séance, et donc à introduire une fuite d'information.
 
 \subsection{Traitement pour les modèles classiques (VADER et TextBlob)}
 Les deux modèles lexicaux n'exploitent pas le texte de la même manière, et le nettoyage a donc été différencié. VADER utilise explicitement les majuscules, la ponctuation répétée, les emojis et les négations pour moduler l'intensité du sentiment \parencite{hutto2014}~: pour ce modèle, seul un nettoyage léger a été appliqué (suppression des liens, des mentions d'utilisateurs et des résidus HTML). Pour TextBlob, le texte a été davantage simplifié afin de ne conserver que les mots porteurs de sens, à l'aide de la bibliothèque NLTK~:
@@ -688,7 +711,7 @@ Pour le pipeline FinBERT, nous avons donc appliqué un nettoyage minimal, limit�
 \end{itemize}
 
 \section{Conclusion}
-L'achèvement de ce deuxième sprint nous a permis de constituer des bases de données structurées et assainies. D'une part, nous disposons d'un jeu de données financières contrôlé, couvrant la période 2020--2022, dont les valeurs extrêmes ont été vérifiées. D'autre part, nous avons constitué un corpus textuel normalisé de plus de 3,9 millions de tweets, horodatés à l'heure de New York. Ces données sont prêtes pour la phase d'inférence, que ce soit via les approches lexicales (VADER, TextBlob) ou via le modèle de langage spécialisé FinBERT.
+L'achèvement de ce deuxième sprint nous a permis de constituer des bases de données structurées et assainies. D'une part, nous disposons d'un jeu de données financières contrôlé, couvrant la période 2020--2022, dont les valeurs extrêmes ont été vérifiées. D'autre part, nous avons constitué un corpus textuel normalisé de 3,7 millions de messages StockTwits, horodatés à l'heure de New York. Ces données sont prêtes pour la phase d'inférence, que ce soit via les approches lexicales (VADER, TextBlob) ou via le modèle de langage spécialisé FinBERT.
 
 
 \chapter{Sprint 3 : Analyse de sentiment (NLP)}
@@ -712,6 +735,8 @@ Avant de déployer des réseaux de neurones, la démarche scientifique exige d'�
     \item \textbf{TextBlob~:} bibliothèque Python qui utilise par défaut un analyseur lexical (issu de la bibliothèque \textit{Pattern}), renvoyant une polarité comprise entre $-1$ et $+1$ et une subjectivité comprise entre $0$ et $1$. Un classifieur bayésien naïf (\textit{Naive Bayes}), entraîné sur des critiques de films, est disponible en option.
 \end{itemize}
 
+Ces deux outils ont été testés sur un échantillon aléatoire de messages du corpus, sans être retenus pour la suite~: leurs erreurs, décrites ci-dessous, sont apparues dès ce premier examen.
+
 \textbf{Les limites des approches classiques en finance~:} \\
 Bien que très rapides, VADER et TextBlob présentent des limites importantes dans le domaine financier, car ils ne tiennent pas compte du contexte. Le vocabulaire boursier est très spécifique~: des termes comme \textit{\og calls \fg{}}, \textit{\og puts \fg{}} ou le verbe \textit{\og sell \fg{}} (vendre) sont neutres dans la langue courante, alors qu'ils expriment une opinion directionnelle claire (haussière ou baissière) sur les marchés. Ces outils sont en outre incapables de détecter l'ironie, le sarcasme ou les structures conditionnelles, fréquents sur les forums d'investisseurs.
 
@@ -725,9 +750,7 @@ Pour dépasser les limites des méthodes lexicales, nous nous sommes tournés ve
 \subsection{Tokenisation et sélection du modèle}
 Avant l'inférence, le texte brut est préparé par un \textit{tokenizer}. Un \textit{tokenizer} est un algorithme qui découpe une phrase en sous-mots, appelés \og \textit{tokens} \fg{}, puis les convertit en identifiants numériques (\texttt{input\_ids}) accompagnés d'un masque d'attention (\texttt{attention\_mask}), que le réseau de neurones peut traiter.
 
-Pour guider le choix du modèle, nous avons comparé le comportement de trois modèles candidats sur une phrase volontairement ambiguë~: \textit{\og Tesla earnings are skyrocketing today! \fg{}}.
-% À COMPLÉTER : ce test porte sur une seule phrase. Pour justifier le choix face à un jury,
-% ajouter une évaluation chiffrée (accuracy, F1) sur un échantillon de tweets annotés à la main.
+Pour guider le choix initial du modèle, nous avons d'abord comparé le comportement de trois modèles candidats sur une phrase volontairement ambiguë~: \textit{\og Tesla earnings are skyrocketing today! \fg{}}.
 
 \begin{enumerate}
     \item \textbf{ProsusAI/finbert~:} ce modèle attribue à la phrase une probabilité majoritairement négative (61{,}3~\%). Il semble associer le terme \textit{skyrocketing} (ici, une forte hausse des bénéfices) aux contextes négatifs fréquents dans la presse économique, comme la flambée de l'inflation ou des coûts.
@@ -735,9 +758,9 @@ Pour guider le choix du modèle, nous avons comparé le comportement de trois mo
     \item \textbf{yiyanghkust/finbert-tone~:} entraîné sur des documents d'entreprises et des rapports d'analystes, ce modèle classe la phrase comme neutre (100~\%). Il se montre peu sensible à l'emphase caractéristique des réseaux sociaux et réserve ses prédictions positives ou négatives au vocabulaire financier explicite.
 \end{enumerate}
 
-\textbf{Choix du modèle~:} nous avons retenu \texttt{yiyanghkust/finbert-tone} pour son caractère conservateur et la netteté de ses prédictions, qui limitent le bruit transmis aux modèles d'investissement. Ce choix a une contrepartie, discutée à la section~\ref{sec:limites_finbert}~: une forte proportion de messages classés neutres.
-% À VÉRIFIER : la présentation (diapositive FinBERT) cite Araci (2019), c'est-à-dire ProsusAI/finbert.
-% Le rapport et la présentation doivent mentionner le même modèle.
+\textbf{Choix du modèle~:} à l'issue de ce premier examen, nous avons retenu \texttt{yiyanghkust/finbert-tone} pour son caractère conservateur, qui semblait limiter le bruit transmis aux modèles d'investissement. C'est ce modèle qui est utilisé dans toute la chaîne principale (chapitres~5 à~7).
+
+Ce choix reposait toutefois sur un exemple unique. Une évaluation chiffrée a été menée ensuite, en utilisant les étiquettes \og haussier \fg{} et \og baissier \fg{} que les auteurs attachent à environ la moitié des messages de StockTwits (chapitre~8). Sur 5\,000 messages étiquetés, \texttt{ProsusAI/finbert} distingue un peu mieux les messages haussiers des baissiers que \texttt{finbert-tone} (AUC de 0,666 contre 0,634)~; les deux modèles restent cependant loin d'une lecture fiable de l'opinion. La prudence de \texttt{finbert-tone} a donc une contrepartie, discutée à la section~\ref{sec:limites_finbert}~: une forte proportion de messages classés neutres. Plutôt que de modifier la chaîne principale, nous avons choisi d'en mesurer les conséquences~: le chapitre~8 refait l'ensemble de l'analyse avec \texttt{ProsusAI/finbert} et avec un FinBERT ajusté sur StockTwits, et montre dans quelle mesure les résultats en dépendent.
 
 \subsection{Déploiement de l'inférence et probabilités de sortie}
 Pour extraire le sentiment de notre corpus, nous avons déployé le modèle via la bibliothèque \texttt{transformers}. L'inférence sur plusieurs millions de messages étant coûteuse en calcul, elle a été exécutée sur processeur graphique (GPU, via l'architecture CUDA), par lots de textes (\textit{batchs}), en désactivant le calcul des gradients (\texttt{torch.no\_grad()}) afin de réduire la consommation de mémoire.
@@ -757,15 +780,13 @@ La somme de ces trois probabilités est égale à 1~: $p^{+} + p^{-} + p^{0} = 1
 \label{sec:limites_finbert}
 Bien que performant sur la presse financière, FinBERT présente, appliqué aux messages des réseaux sociaux, un phénomène de décalage de domaine (\textit{domain shift})~: le modèle est utilisé sur un type de texte différent de celui sur lequel il a été entraîné.
 
-Lors de nos tests d'inférence, nous avons constaté que plus de 80~\% des messages étaient classés dans la catégorie \textbf{neutre}.
-% À VÉRIFIER : la présentation indique 36 % de messages neutres sur 3,9 millions d'observations.
-% Les deux documents doivent donner le même chiffre, calculé sur le corpus final.
+Sur le corpus final, la classe \textbf{neutre} l'emporte pour 81~\% des messages, et 76~\% d'entre eux sont classés neutres avec une probabilité supérieure à 90~\% (chapitre~5).
 FinBERT ayant été entraîné sur des textes journalistiques et comptables formels, il interprète mal les codes de communication des investisseurs particuliers. Il tend ainsi à classer comme neutres une grande partie du jargon spéculatif (comme l'expression \textit{\og to the moon \fg{}}), les emojis financiers (fusées, diamants) ainsi que le sarcasme et l'ironie, très fréquents sur ces plateformes. Pour limiter l'effet de cette surreprésentation de la classe neutre, nous utilisons dans la suite le score net continu $s$ plutôt que l'étiquette dominante~: il conserve l'information contenue dans les probabilités $p^{+}$ et $p^{-}$, même lorsque la classe neutre l'emporte.
 
 \section{Conclusion}
-Ce troisième sprint a permis de transformer un corpus de plus de 3,9 millions de messages en une mesure quantitative du sentiment. La comparaison des approches a montré que les méthodes lexicales (VADER, TextBlob), rapides et transparentes, restent mal adaptées au vocabulaire financier, faute de tenir compte du contexte. Nous avons donc retenu un modèle \textit{Transformer} spécialisé en finance, FinBERT, déployé sur GPU pour traiter l'ensemble du corpus.
+Ce troisième sprint a permis de transformer un corpus de 3,7 millions de messages en une mesure quantitative du sentiment. La comparaison des approches a montré que les méthodes lexicales (VADER, TextBlob), rapides et transparentes, restent mal adaptées au vocabulaire financier, faute de tenir compte du contexte. Nous avons donc retenu un modèle \textit{Transformer} spécialisé en finance, FinBERT, déployé sur GPU pour traiter l'ensemble du corpus.
 
-Chaque message est désormais décrit par trois probabilités ($p^{+}$, $p^{-}$, $p^{0}$) et par un score net continu $s = p^{+} - p^{-}$. Nous avons également identifié la principale limite de cette approche~: appliqué aux réseaux sociaux, FinBERT classe une forte proportion de messages comme neutres, en raison du décalage entre ses textes d'entraînement et le langage des investisseurs particuliers. L'utilisation du score net continu, plutôt que de l'étiquette dominante, permet d'en réduire l'effet.
+Chaque message est désormais décrit par trois probabilités ($p^{+}$, $p^{-}$, $p^{0}$) et par un score net continu $s = p^{+} - p^{-}$. Nous avons également identifié la principale limite de cette approche~: appliqué aux réseaux sociaux, FinBERT classe une forte proportion de messages comme neutres, en raison du décalage entre ses textes d'entraînement et le langage des investisseurs particuliers. L'utilisation du score net continu, plutôt que de l'étiquette dominante, permet d'en réduire l'effet, et le chapitre~8 mesure ce que changerait un modèle mieux adapté.
 
 Ce score constitue la brique de base des indicateurs quotidiens (volume de messages, humeur moyenne, dispersion des opinions, valeurs extrêmes), calculés sur la fenêtre nocturne comprise entre la clôture de 16h00 et 4h00 du matin. Le chapitre suivant étudie ces indicateurs afin de déterminer à quel moment de la journée boursière le sentiment contient une information sur les rendements.
 

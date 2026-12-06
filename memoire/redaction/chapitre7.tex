@@ -2,7 +2,7 @@
 \chapter{Sprint 6 : Construction des stratégies et backtesting}
 
 \section{Introduction}
-Les chapitres précédents ont établi que le sentiment nocturne contient une information statistique sur le gap d'ouverture~: une AUC d'environ 0,60 en validation glissante (chapitre~6). Ce résultat ne dit rien, à lui seul, de la valeur économique du signal. Selon la définition de \textcite{jensen1978}, un marché est efficient par rapport à un ensemble d'informations si aucune stratégie fondée sur ces informations ne dégage de profit économique, net de coûts et ajusté du risque. C'est ce critère que ce dernier sprint met à l'épreuve.
+Les chapitres précédents ont établi que le sentiment nocturne contient une information statistique sur le gap d'ouverture~: une AUC faible mais supérieure au hasard, d'environ 0,53 à 0,55 en validation glissante (chapitre~6). Ce résultat ne dit rien, à lui seul, de la valeur économique du signal. Selon la définition de \textcite{jensen1978}, un marché est efficient par rapport à un ensemble d'informations si aucune stratégie fondée sur ces informations ne dégage de profit économique, net de coûts et ajusté du risque. C'est ce critère que ce dernier sprint met à l'épreuve.
 
 Nous transformons les prévisions du modèle M1 en stratégies d'investissement systématiques, puis nous les évaluons par simulation historique (\textit{backtesting}) dans des conditions réalistes~: la position est décidée avec l'information réellement disponible au moment de la décision, les coûts de transaction sont déduits, et la performance est comparée à des références passives.
 
@@ -18,7 +18,7 @@ Ce sprint poursuit quatre objectifs~:
 \section{Protocole de backtest}
 
 \subsection{Prévisions hors échantillon}
-Toutes les stratégies utilisent les probabilités produites par le modèle retenu au chapitre~6~: la régression logistique sur la spécification A (fenêtre 16h00--4h00). Ces probabilités sont obtenues par validation glissante~: pour chaque période de 60 jours, le modèle est entraîné uniquement sur les données antérieures, avec un embargo de cinq jours. Nous obtenons ainsi 900 prévisions hors échantillon (5 titres $\times$ 180 jours, du 17 mars au 30 novembre 2021). Leur AUC vaut 0,599. Le bloc de test du chapitre~6 (décembre 2021 -- mars 2022) n'est pas utilisé~: il reste réservé à l'évaluation du modèle, et aucun paramètre des stratégies n'a été choisi après l'avoir consulté.
+Toutes les stratégies utilisent les probabilités produites par le modèle retenu au chapitre~6~: la régression logistique sur la spécification A (fenêtre 16h00--4h00). Ces probabilités sont obtenues par validation glissante~: pour chaque période de 60 jours, le modèle est entraîné uniquement sur les données antérieures, avec un embargo de cinq jours. Nous obtenons ainsi 900 prévisions hors échantillon (5 titres $\times$ 180 jours, du 17 mars au 30 novembre 2021). Leur AUC vaut 0,530. Le bloc de test du chapitre~6 (décembre 2021 -- mars 2022) n'est pas utilisé~: il reste réservé à l'évaluation du modèle, et aucun paramètre des stratégies n'a été choisi après l'avoir consulté.
 
 \subsection{Chronologie de la décision et décalage d'un jour}
 La prévision du modèle M1 pour le jour $J$ utilise les messages publiés jusqu'à 4h00 le jour $J$. Or, pour capter le gap du jour $J$, il faut détenir le titre pendant la nuit, donc acheter à la clôture de la veille, à 16h00. À ce moment, les messages de la nuit n'existent pas encore. Utiliser la prévision du jour $J$ pour trader le gap du jour $J$ reviendrait à décider avec une information future~: c'est exactement le gain artificiel décrit par l'exemple de l'intégrale d'Itô de la section~\ref{sec:cadre_theorique}.
@@ -41,7 +41,7 @@ La seule règle réalisable est donc la suivante (tableau~\ref{tab:chronologie})
     \end{tabularx}
 \end{table}
 
-Ce décalage a un coût immédiat sur le pouvoir prédictif~: l'AUC de la prévision de la veille, appliquée au gap du jour, tombe à 0,512, contre 0,599 pour la prévision du jour. Ce résultat confirme celui du chapitre~5, où la corrélation entre le sentiment de la nuit précédente et le gap était nulle.
+Ce décalage a un coût immédiat sur le pouvoir prédictif~: l'AUC de la prévision de la veille, appliquée au gap du jour, tombe à 0,482, contre 0,530 pour la prévision du jour. Une valeur aussi proche de 0,5 signifie que la prévision de la veille ne contient plus aucune information sur le gap. Ce résultat confirme celui du chapitre~5, où la corrélation entre le sentiment de la nuit précédente et le gap était nulle.
 
 \subsection{Calcul du rendement et des coûts de transaction}
 Pour chaque stratégie, un poids brut $\tilde{w}_{i,J}$ est calculé pour chaque titre à partir de la probabilité de la veille, puis normalisé chaque jour pour que l'exposition totale soit égale à 1~:
@@ -106,11 +106,11 @@ Le tableau~\ref{tab:strategies} résume les caractéristiques des cinq stratégi
     \begin{tabularx}{\linewidth}{>{\raggedright\arraybackslash}X >{\centering\arraybackslash}p{2.1cm} >{\centering\arraybackslash}p{2.3cm} >{\centering\arraybackslash}p{2.6cm}}
         \rowcolor{HeaderBlue}
         \textcolor{white}{\textbf{Stratégie}} & \textcolor{white}{\textbf{Vente à découvert}} & \textcolor{white}{\textbf{Positions prises}} & \textcolor{white}{\textbf{Rotation quotidienne}} \\
-        1 -- Achat seul, $\hat{p} > 0{,}55$           & non & 618 & 0,88 \\
-        2 -- Achat seul, $\hat{p} > 0{,}60$           & non & 484 & 1,14 \\
-        3 -- Achat--vente extrême (0,60 / 0,40)      & oui & 552 & 1,28 \\
-        4 -- Achat--vente proportionnelle            & oui & 895 & 0,97 \\
-        5 -- Achat--vente ajustée au risque          & oui & 895 & 0,98 \\
+        1 -- Achat seul, $\hat{p} > 0{,}55$           & non & 676 & 0,76 \\
+        2 -- Achat seul, $\hat{p} > 0{,}60$           & non & 522 & 0,97 \\
+        3 -- Achat--vente extrême (0,60 / 0,40)      & oui & 551 & 1,06 \\
+        4 -- Achat--vente proportionnelle            & oui & 895 & 0,74 \\
+        5 -- Achat--vente ajustée au risque          & oui & 895 & 0,74 \\
     \end{tabularx}
 \end{table}
 
@@ -128,15 +128,15 @@ Le tableau~\ref{tab:lag_2x2} croise deux corrections indépendantes, appliquées
     \begin{tabularx}{\linewidth}{>{\raggedright\arraybackslash}X c c c c c}
         \rowcolor{HeaderBlue}
         \textcolor{white}{\textbf{Spécification et délai}} & \textcolor{white}{\textbf{AUC}} & \textcolor{white}{\textbf{Sharpe}} & \textcolor{white}{\textbf{Rendement annuel}} & \textcolor{white}{\textbf{Perte max.}} & \textcolor{white}{\textbf{Réussite}} \\
-        C -- nuit complète, décalage nul  & 0,749 & 9,96 & 102,4~\% & $-1{,}6~\%$ & 75,6~\% \\
-        A -- stricte, décalage nul        & 0,599 & 4,13 & 48,1~\% & $-3{,}7~\%$ & 60,6~\% \\
-        C -- nuit complète, décalage d'un jour & 0,538 & $-1{,}55$ & $-16{,}3~\%$ & $-15{,}1~\%$ & 44,1~\% \\
+        C -- nuit complète, décalage nul  & 0,651 & 7,06 & 82,4~\% & $-2{,}5~\%$ & 64,4~\% \\
+        A -- stricte, décalage nul        & 0,530 & 2,18 & 29,2~\% & $-6{,}4~\%$ & 57,2~\% \\
+        C -- nuit complète, décalage d'un jour & 0,491 & $-0{,}87$ & $-10{,}5~\%$ & $-16{,}1~\%$ & 48,6~\% \\
         \rowcolor{gray!15}
-        \textbf{A -- stricte, décalage d'un jour} & \textbf{0,512} & $\mathbf{-0{,}77}$ & $\mathbf{-10{,}6~\%}$ & $\mathbf{-18{,}2~\%}$ & \textbf{52,0~\%} \\
+        \textbf{A -- stricte, décalage d'un jour} & \textbf{0,482} & $\mathbf{-0{,}20}$ & $\mathbf{-2{,}6~\%}$ & $\mathbf{-10{,}0~\%}$ & \textbf{53,6~\%} \\
     \end{tabularx}
 \end{table}
 
-Ce tableau est le résultat économique central du mémoire. La mesure naïve, qui utilise toute la nuit et la prévision du jour même, affiche un ratio de Sharpe proche de 10 et un rendement annuel supérieur à 100~\%. Ces chiffres sont fictifs~: ils reposent à la fois sur des messages publiés pendant le pré-marché et sur une information qui n'existe pas au moment où la position doit être prise. Retirer le pré-marché divise le Sharpe par plus de deux (4,13)~; imposer en plus une décision la veille le rend négatif ($-0{,}77$). Seule la dernière ligne décrit une stratégie qu'un investisseur aurait réellement pu mettre en œuvre.
+Ce tableau est le résultat économique central du mémoire. La mesure naïve, qui utilise toute la nuit et la prévision du jour même, affiche un ratio de Sharpe supérieur à 7 et un rendement annuel de 82~\%. Ces chiffres sont fictifs~: ils reposent à la fois sur des messages publiés pendant le pré-marché et sur une information qui n'existe pas au moment où la position doit être prise. Retirer le pré-marché divise le Sharpe par plus de trois (2,18)~; imposer en plus une décision la veille le rend négatif ($-0{,}20$). Il est remarquable qu'un signal d'AUC 0,53 seulement suffise, au décalage nul, à produire un Sharpe de 2,18~: un gain quotidien minime, répété sur cinq titres et 180 jours, s'accumule vite. C'est précisément pourquoi la chronologie de la décision doit être contrôlée avec autant de soin. Seule la dernière ligne décrit une stratégie qu'un investisseur aurait réellement pu mettre en œuvre.
 
 \section{Sensibilité aux coûts de transaction}
 La figure~\ref{fig:sensibilite_couts} présente le ratio de Sharpe de la stratégie proportionnelle au décalage d'un jour, pour des coûts allant de 0 à 50 bp et pour cinq seuils d'activation (la position n'est prise que si $|\hat{p} - 0{,}5|$ dépasse le seuil). Le tableau~\ref{tab:sensibilite_couts} en reprend les principales valeurs.
@@ -157,17 +157,17 @@ La figure~\ref{fig:sensibilite_couts} présente le ratio de Sharpe de la straté
     \begin{tabularx}{\linewidth}{>{\raggedright\arraybackslash}X c c c c c}
         \rowcolor{HeaderBlue}
         \textcolor{white}{\textbf{Coût}} & \textcolor{white}{\textbf{Seuil 0,00}} & \textcolor{white}{\textbf{Seuil 0,03}} & \textcolor{white}{\textbf{Seuil 0,05}} & \textcolor{white}{\textbf{Seuil 0,08}} & \textcolor{white}{\textbf{Seuil 0,12}} \\
-        0 bp  & 1,26 & 1,28 & 1,28 & 1,42 & 1,54 \\
-        2 bp  & 0,87 & 0,89 & 0,87 & 0,97 & 1,06 \\
-        5 bp  & 0,28 & 0,29 & 0,25 & 0,28 & 0,34 \\
-        10 bp & $-0{,}69$ & $-0{,}69$ & $-0{,}77$ & $-0{,}85$ & $-0{,}84$ \\
-        20 bp & $-2{,}59$ & $-2{,}60$ & $-2{,}75$ & $-3{,}05$ & $-3{,}14$ \\
+        0 bp  & 1,42 & 1,38 & 1,55 & 1,98 & 2,15 \\
+        2 bp  & 1,10 & 1,06 & 1,20 & 1,58 & 1,70 \\
+        5 bp  & 0,63 & 0,57 & 0,67 & 0,96 & 1,02 \\
+        10 bp & $-0{,}16$ & $-0{,}23$ & $-0{,}20$ & $-0{,}05$ & $-0{,}11$ \\
+        20 bp & $-1{,}71$ & $-1{,}80$ & $-1{,}91$ & $-2{,}01$ & $-2{,}28$ \\
         \rowcolor{gray!15}
-        \textbf{Coût de rentabilité nulle} & \textbf{6,4 bp} & \textbf{6,5 bp} & \textbf{6,2 bp} & \textbf{6,2 bp} & \textbf{6,4 bp} \\
+        \textbf{Coût de rentabilité nulle} & \textbf{9,0 bp} & \textbf{8,6 bp} & \textbf{8,9 bp} & \textbf{9,8 bp} & \textbf{9,5 bp} \\
     \end{tabularx}
 \end{table}
 
-Sans coûts, la stratégie affiche un Sharpe positif, compris entre 1,26 et 1,54. Mais le Sharpe diminue presque linéairement avec le coût, et devient nul entre 6,2 et 6,5 bp quel que soit le seuil. Relever le seuil d'activation améliore légèrement la performance brute, mais augmente aussi la sensibilité aux coûts~: le coût de rentabilité nulle ne change pratiquement pas. Le signal est donc trop faible pour survivre à des coûts réalistes, et ce constat ne dépend pas du réglage de la règle.
+Sans coûts, la stratégie affiche un Sharpe positif, compris entre 1,38 et 2,15. Ce Sharpe brut ne provient pas du signal, dont l'AUC est de 0,48 au décalage d'un jour~: il reflète surtout la hausse des titres pendant la nuit sur la période. Le Sharpe diminue presque linéairement avec le coût, et devient nul entre 8,6 et 9,8 bp quel que soit le seuil. Relever le seuil d'activation améliore légèrement la performance brute, mais augmente aussi la sensibilité aux coûts~: le coût de rentabilité nulle ne change pratiquement pas. Le signal est donc trop faible pour survivre à des coûts réalistes, et ce constat ne dépend pas du réglage de la règle.
 
 \section{Comparaison des stratégies}
 
@@ -185,11 +185,11 @@ Le tableau~\ref{tab:comparaison_strategies} présente le rendement annualisé et
         \textcolor{white}{\textbf{Stratégie}} & \multicolumn{3}{c}{\textcolor{white}{\textbf{Rendement annualisé}}} & \multicolumn{3}{c}{\textcolor{white}{\textbf{Ratio de Sharpe}}} \\
         \rowcolor{gray!15}
          & 5 bp & 10 bp & 20 bp & 5 bp & 10 bp & 20 bp \\
-        1 -- Achat seul, $\hat{p} > 0{,}55$      & 12,9~\% & 1,8~\% & $-20{,}4~\%$ & 0,90 & 0,13 & $-1{,}41$ \\
-        2 -- Achat seul, $\hat{p} > 0{,}60$      & 15,3~\% & 1,0~\% & $-27{,}8~\%$ & 1,01 & 0,06 & $-1{,}83$ \\
-        3 -- Achat--vente extrême               & 8,9~\% & $-7{,}3~\%$ & $-39{,}6~\%$ & 0,58 & $-0{,}48$ & $-2{,}60$ \\
-        4 -- Achat--vente proportionnelle       & 4,1~\% & $-8{,}1~\%$ & $-32{,}5~\%$ & 0,32 & $-0{,}62$ & $-2{,}48$ \\
-        5 -- Achat--vente ajustée au risque     & 2,0~\% & $-10{,}3~\%$ & $-34{,}9~\%$ & 0,17 & $-0{,}87$ & $-2{,}93$ \\
+        1 -- Achat seul, $\hat{p} > 0{,}55$      & 17,1~\% & 7,5~\% & $-11{,}7~\%$ & 1,21 & 0,53 & $-0{,}83$ \\
+        2 -- Achat seul, $\hat{p} > 0{,}60$      & 21,4~\% & 9,1~\% & $-15{,}3~\%$ & 1,61 & 0,69 & $-1{,}15$ \\
+        3 -- Achat--vente extrême               & 16,5~\% & 3,0~\% & $-23{,}8~\%$ & 1,27 & 0,23 & $-1{,}81$ \\
+        4 -- Achat--vente proportionnelle       & 8,7~\% & $-0{,}7~\%$ & $-19{,}3~\%$ & 0,68 & $-0{,}05$ & $-1{,}50$ \\
+        5 -- Achat--vente ajustée au risque     & 8,0~\% & $-1{,}3~\%$ & $-20{,}0~\%$ & 0,72 & $-0{,}12$ & $-1{,}76$ \\
         \rowcolor{gray!15}
         Buy \& Hold équipondéré (gap)           & 27,1~\% & 27,0~\% & 26,8~\% & 2,07 & 2,06 & 2,04 \\
         \rowcolor{gray!15}
@@ -204,9 +204,9 @@ Le tableau~\ref{tab:comparaison_strategies} présente le rendement annualisé et
     \label{fig:rendement_cout}
 \end{figure}
 
-Trois constats se dégagent. D'abord, à 5 bp, toutes les stratégies ont un rendement positif, mais aucune n'atteint le Buy \& Hold, dont le Sharpe (2,07) est au moins le double du leur. Ensuite, à 10 bp, seules les deux stratégies d'achat seul restent légèrement positives, avec un Sharpe proche de zéro~; à 20 bp, toutes sont nettement perdantes. Enfin, les stratégies d'achat seul sont systématiquement les meilleures. Ce classement a une explication simple~: elles profitent de la tendance haussière des cinq titres sur la période, que les stratégies d'achat--vente neutralisent en partie par leurs ventes à découvert. Leur avantage vient donc de la prime de risque du marché, et non du signal de sentiment.
+Trois constats se dégagent. D'abord, à 5 bp, toutes les stratégies ont un rendement positif, mais aucune n'atteint le Buy \& Hold, dont le Sharpe (2,07) dépasse celui de la meilleure stratégie (1,61). Ensuite, à 10 bp, les deux stratégies d'achat seul et la stratégie extrême restent légèrement positives, avec un Sharpe inférieur à 0,7, et les deux stratégies proportionnelles deviennent perdantes~; à 20 bp, toutes sont nettement perdantes. Enfin, les stratégies d'achat seul sont systématiquement les meilleures. Ce classement a une explication simple~: elles profitent de la tendance haussière des cinq titres sur la période, que les stratégies d'achat--vente neutralisent en partie par leurs ventes à découvert. Leur avantage vient donc de la prime de risque du marché, et non du signal de sentiment.
 
-La stratégie ajustée au risque obtient la performance la plus faible. En réduisant le poids de Tesla, le titre le plus volatil mais aussi celui dont le gap moyen était le plus élevé (0,40~\% par nuit), elle renonce à une partie de la prime nocturne sans que le signal compense cette perte.
+La stratégie ajustée au risque figure parmi les moins performantes. En réduisant le poids de Tesla, le titre le plus volatil mais aussi celui dont le gap moyen était le plus élevé (0,40~\% par nuit), elle renonce à une partie de la prime nocturne sans que le signal compense cette perte.
 
 \subsection{Coût de rentabilité nulle}
 Le rendement quotidien moyen d'une stratégie diminue linéairement avec le coût, puisque la rotation ne dépend pas du coût. Le coût au-delà duquel le rendement moyen devient négatif s'obtient donc exactement par interpolation linéaire entre deux niveaux de coûts~; il est égal au rendement brut divisé par la rotation (tableau~\ref{tab:breakeven} et figure~\ref{fig:breakeven}).
@@ -220,11 +220,11 @@ Le rendement quotidien moyen d'une stratégie diminue linéairement avec le coû
     \begin{tabularx}{\linewidth}{>{\raggedright\arraybackslash}p{6cm} *{3}{>{\centering\arraybackslash}X}}
         \rowcolor{HeaderBlue}
         \textcolor{white}{\textbf{Stratégie}} & \textcolor{white}{\textbf{Rendement annuel brut}} & \textcolor{white}{\textbf{Rotation quotidienne}} & \textcolor{white}{\textbf{Coût de rentabilité nulle}} \\
-        1 -- Achat seul, $\hat{p} > 0{,}55$      & 24,1~\% & 0,88 & \textbf{10,8 bp} \\
-        2 -- Achat seul, $\hat{p} > 0{,}60$      & 29,7~\% & 1,14 & \textbf{10,3 bp} \\
-        3 -- Achat--vente extrême               & 25,0~\% & 1,28 & \textbf{7,7 bp} \\
-        4 -- Achat--vente proportionnelle       & 16,3~\% & 0,97 & \textbf{6,7 bp} \\
-        5 -- Achat--vente ajustée au risque     & 14,4~\% & 0,98 & \textbf{5,8 bp} \\
+        1 -- Achat seul, $\hat{p} > 0{,}55$      & 26,7~\% & 0,76 & \textbf{13,9 bp} \\
+        2 -- Achat seul, $\hat{p} > 0{,}60$      & 33,6~\% & 0,97 & \textbf{13,7 bp} \\
+        3 -- Achat--vente extrême               & 29,9~\% & 1,06 & \textbf{11,1 bp} \\
+        4 -- Achat--vente proportionnelle       & 18,0~\% & 0,74 & \textbf{9,6 bp} \\
+        5 -- Achat--vente ajustée au risque     & 17,4~\% & 0,74 & \textbf{9,3 bp} \\
     \end{tabularx}
 \end{table}
 
@@ -235,12 +235,12 @@ Le rendement quotidien moyen d'une stratégie diminue linéairement avec le coû
     \label{fig:breakeven}
 \end{figure}
 
-Les coûts de rentabilité nulle sont compris entre 5,8 et 10,8 bp. Ils sont inférieurs ou proches des coûts supportés par la plupart des investisseurs, et ils ne laissent aucune marge de sécurité~: une légère hausse des coûts ou un léger affaiblissement du signal suffit à rendre la stratégie perdante. Le rendement brut élevé des stratégies 2 et 3 est absorbé par leur forte rotation, car elles entrent et sortent fréquemment de leurs positions.
+Les coûts de rentabilité nulle sont compris entre 9,3 et 13,9 bp. Ils sont proches des coûts supportés par la plupart des investisseurs, et inférieurs à ceux d'un investisseur particulier, et ils ne laissent aucune marge de sécurité~: une légère hausse des coûts ou un léger affaiblissement du signal suffit à rendre la stratégie perdante. Le rendement brut élevé des stratégies 2 et 3 est absorbé par leur forte rotation, car elles entrent et sortent fréquemment de leurs positions.
 
 \section{Significativité statistique et robustesse}
 
 \subsection{Tests sur les rendements moyens}
-Aucune stratégie ne présente un rendement moyen significativement positif. À 5 bp, les $p$-values du test de Student sont comprises entre 0,39 et 0,88~; à 10 bp, entre 0,46 et 0,96. À 20 bp, trois stratégies d'achat--vente affichent au contraire une perte moyenne significative au seuil de 5~\% ($p$ = 0,014 à 0,038). Au total, quinze combinaisons de stratégies et de coûts ont été testées~; avec la correction de Bonferroni, le seuil de significativité devient $0{,}05/15 \approx 0{,}003$, et aucun résultat, positif ou négatif, n'est significatif.
+Aucune stratégie ne présente un rendement moyen significativement positif. À 5 bp, les $p$-values du test de Student sont comprises entre 0,18 et 0,57~; à 10 bp, entre 0,56 et 0,97. À 20 bp, les pertes moyennes ne sont pas non plus significatives ($p$ = 0,13 à 0,49). Au total, quinze combinaisons de stratégies et de coûts ont été testées~; avec la correction de Bonferroni, le seuil de significativité devient $0{,}05/15 \approx 0{,}003$, et aucun résultat, positif ou négatif, n'est significatif.
 
 Le ratio de Sharpe lui-même est très incertain sur une période courte. Selon \textcite{lo2002}, l'écart-type d'un Sharpe annualisé estimé sur $T$ jours vaut approximativement $\sqrt{252/T}$, soit environ 1,19 pour nos 179 jours. L'intervalle de confiance à 95~\% d'un Sharpe de 1 s'étend donc d'environ $-1{,}3$ à $+3{,}3$~: les différences entre stratégies observées ici ne sont pas statistiquement distinguables, et même le Sharpe du Buy \& Hold (2,07) n'est pas significativement différent de zéro ($p$ = 0,08).
 
@@ -253,11 +253,11 @@ Le ratio de Sharpe lui-même est très incertain sur une période courte. Selon 
     \begin{tabularx}{\linewidth}{>{\raggedright\arraybackslash}X c c c}
         \rowcolor{HeaderBlue}
         \textcolor{white}{\textbf{Stratégie}} & \textcolor{white}{\textbf{Perte maximale}} & \textcolor{white}{\textbf{Taux de réussite}} & \textcolor{white}{\textbf{$p$-value}} \\
-        1 -- Achat seul, $\hat{p} > 0{,}55$      & $-11{,}8~\%$ & 54,2~\% & 0,92 \\
-        2 -- Achat seul, $\hat{p} > 0{,}60$      & $-16{,}6~\%$ & 52,0~\% & 0,96 \\
-        3 -- Achat--vente extrême               & $-21{,}1~\%$ & 51,4~\% & 0,69 \\
-        4 -- Achat--vente proportionnelle       & $-17{,}4~\%$ & 53,1~\% & 0,60 \\
-        5 -- Achat--vente ajustée au risque     & $-17{,}0~\%$ & 53,6~\% & 0,46 \\
+        1 -- Achat seul, $\hat{p} > 0{,}55$      & $-8{,}0~\%$ & 57,0~\% & 0,66 \\
+        2 -- Achat seul, $\hat{p} > 0{,}60$      & $-7{,}2~\%$ & 52,5~\% & 0,56 \\
+        3 -- Achat--vente extrême               & $-9{,}0~\%$ & 52,0~\% & 0,84 \\
+        4 -- Achat--vente proportionnelle       & $-10{,}2~\%$ & 54,2~\% & 0,97 \\
+        5 -- Achat--vente ajustée au risque     & $-10{,}2~\%$ & 54,7~\% & 0,92 \\
         \rowcolor{gray!15}
         Buy \& Hold équipondéré (gap)           & $-5{,}5~\%$ & 61,5~\% & 0,08 \\
         \rowcolor{gray!15}
@@ -265,7 +265,7 @@ Le ratio de Sharpe lui-même est très incertain sur une période courte. Selon 
     \end{tabularx}
 \end{table}
 
-Le tableau~\ref{tab:risque_10bp} complète ce constat~: à 10 bp, les stratégies subissent des pertes maximales de 12 à 21~\%, deux à quatre fois plus fortes que celle du Buy \& Hold ($-5{,}5~\%$), pour un rendement bien inférieur. Elles sont donc dominées à la fois en rendement et en risque.
+Le tableau~\ref{tab:risque_10bp} complète ce constat~: à 10 bp, les stratégies subissent des pertes maximales de 7 à 10~\%, plus fortes que celle du Buy \& Hold ($-5{,}5~\%$), pour un rendement bien inférieur. Elles sont donc dominées à la fois en rendement et en risque.
 
 \subsection{Contribution de chaque titre}
 Le tableau~\ref{tab:robustesse_titre} décompose la performance de la stratégie 1 à 10 bp par titre. La période d'évaluation se situant entièrement en 2021, une décomposition par année n'est pas possible.
@@ -279,25 +279,27 @@ Le tableau~\ref{tab:robustesse_titre} décompose la performance de la stratégie
     \begin{tabularx}{\linewidth}{>{\raggedright\arraybackslash}X c c c c c}
         \rowcolor{HeaderBlue}
         \textcolor{white}{\textbf{Titre}} & \textcolor{white}{\textbf{Positions}} & \textcolor{white}{\textbf{Rendement annualisé}} & \textcolor{white}{\textbf{Sharpe}} & \textcolor{white}{\textbf{Perte max.}} & \textcolor{white}{\textbf{$p$-value}} \\
-        AAPL & 119 & $-3{,}9~\%$ & $-1{,}46$ & $-3{,}8~\%$ & 0,22 \\
-        AMZN & 116 & $-4{,}3~\%$ & $-1{,}37$ & $-4{,}4~\%$ & 0,25 \\
-        META & 123 & $-3{,}8~\%$ & $-0{,}69$ & $-6{,}4~\%$ & 0,56 \\
-        NVDA & 130 & 13,6~\% & 2,20 & $-2{,}5~\%$ & 0,07 \\
-        TSLA & 130 &  0,2~\% & 0,03 & $-5{,}3~\%$ & 0,98 \\
+        AAPL & 121 & $-4{,}1~\%$ & $-1{,}80$ & $-3{,}6~\%$ & 0,13 \\
+        AMZN & 135 &  0,5~\% & 0,17 & $-2{,}3~\%$ & 0,89 \\
+        META & 139 & $-2{,}4~\%$ & $-0{,}56$ & $-5{,}1~\%$ & 0,64 \\
+        NVDA & 139 & 14,1~\% & 2,39 & $-1{,}7~\%$ & 0,046 \\
+        TSLA & 142 & $-0{,}6~\%$ & $-0{,}08$ & $-4{,}9~\%$ & 0,95 \\
     \end{tabularx}
 \end{table}
 
-La performance de la stratégie repose presque entièrement sur Nvidia, dont le cours a fortement progressé en 2021~; les contributions d'Apple, d'Amazon et de Meta sont négatives, et celle de Tesla est nulle. Aucune contribution n'est significative au seuil de 5~\%. Le faible rendement positif de la stratégie à 10 bp s'explique donc par la hausse d'un seul titre sur la période, plutôt que par un pouvoir prédictif généralisé.
+La performance de la stratégie repose presque entièrement sur Nvidia, dont le cours a fortement progressé en 2021~; les contributions d'Apple et de Meta sont négatives, et celles d'Amazon et de Tesla sont nulles. Seule la contribution de Nvidia est significative au seuil de 5~\% ($p = 0{,}046$), et elle cesse de l'être dès que l'on tient compte des cinq titres testés (seuil de Bonferroni $0{,}05/5 = 0{,}01$). Le faible rendement positif de la stratégie à 10 bp s'explique donc par la hausse d'un seul titre sur la période, plutôt que par un pouvoir prédictif généralisé.
 
 \subsection{Effet d'un délai plus long}
-Pour vérifier que les gains proviennent bien du signal, nous avons appliqué la prévision avec des délais de deux à cinq jours. Si la performance des stratégies reflétait l'information du sentiment, elle devrait diminuer quand le délai augmente, puisque cette information vieillit. C'est l'inverse qui se produit~: à 5 bp, la stratégie 1 obtient un Sharpe de 1,91 avec un délai de deux jours et de 2,15 avec un délai de quatre jours, contre 0,90 avec un délai d'un jour, sans qu'aucun de ces résultats soit significatif ($p$ = 0,07 à 0,15). Des prévisions vieilles de quatre jours ne peuvent pas contenir plus d'information que celles de la veille~: ces variations reflètent le hasard d'une période courte et la tendance haussière captée par les stratégies d'achat seul, et non un pouvoir prédictif du sentiment.
+Pour vérifier que les gains proviennent bien du signal, nous avons appliqué la prévision avec des délais de deux à cinq jours. Si la performance des stratégies reflétait l'information du sentiment, elle devrait diminuer quand le délai augmente, puisque cette information vieillit. Ce n'est pas le cas~: à 5 bp, la stratégie 1 obtient un Sharpe de 1,32 avec un délai de deux jours et de 1,51 avec un délai de cinq jours, contre 1,21 avec un délai d'un jour, sans qu'aucun de ces résultats soit significatif ($p$ = 0,21 à 0,55). Des prévisions vieilles de cinq jours ne peuvent pas contenir plus d'information que celles de la veille~: ces variations reflètent le hasard d'une période courte et la tendance haussière captée par les stratégies d'achat seul, et non un pouvoir prédictif du sentiment.
 
 \section{Discussion}
 Les résultats de ce chapitre s'inscrivent directement dans le cadre théorique de la section~\ref{sec:cadre_theorique}.
 
-\paragraph{Une stratégie sur-martingale.} Au décalage d'un jour, le signal n'a plus de pouvoir prédictif (AUC de 0,512)~: le rendement excédentaire du gap est imprévisible par rapport à l'information disponible à la clôture de la veille, conformément à l'équation~\eqref{eq:efficience}. Une stratégie adaptée à cette information ne peut alors dégager, en espérance, que la prime de risque du marché, et les coûts de transaction transforment sa valeur en sur-martingale, c'est-à-dire en \og jeu perdant \fg{}. C'est exactement ce qui est observé~: les stratégies d'achat--vente, qui neutralisent en partie la prime de risque, sont perdantes dès 10 bp, et les stratégies d'achat seul ne dégagent un rendement positif que grâce à la tendance haussière de la période.
+\paragraph{Une stratégie sur-martingale.} Au décalage d'un jour, le signal n'a plus de pouvoir prédictif (AUC de 0,482)~: le rendement excédentaire du gap est imprévisible par rapport à l'information disponible à la clôture de la veille, conformément à l'équation~\eqref{eq:efficience}. Une stratégie adaptée à cette information ne peut alors dégager, en espérance, que la prime de risque du marché, et les coûts de transaction transforment sa valeur en sur-martingale, c'est-à-dire en \og jeu perdant \fg{}. C'est exactement ce qui est observé~: les stratégies d'achat--vente, qui neutralisent en partie la prime de risque, sont perdantes dès 10 bp, et les stratégies d'achat seul ne dégagent un rendement positif que grâce à la tendance haussière de la période.
 
 \paragraph{L'efficience au sens de Jensen.} Le sentiment nocturne contient une information réelle, mesurable statistiquement, mais cette information n'est disponible qu'au petit matin et elle est intégrée dans le prix dès l'ouverture. Aucune stratégie décidée la veille n'en tire un profit net de coûts et ajusté du risque supérieur à celui d'un simple achat des titres. Le marché est donc efficient, au sens de \textcite{jensen1978}, par rapport à l'information contenue dans les messages des investisseurs. Ce résultat rejoint ceux de \textcite{behrendt2018} et de \textcite{lopezlira2026}~: un signal fondé sur des textes peut être statistiquement réel et économiquement inexploitable.
+
+\paragraph{Un meilleur modèle de langue changerait-il la conclusion~?} Le signal utilisé dans ce chapitre est mesuré par le FinBERT de base, dont le chapitre~6 a montré la faiblesse. Le chapitre~8 refait le backtest avec deux autres modèles de langue, dont un modèle ajusté sur les étiquettes des auteurs~: au décalage d'un jour, toutes les stratégies restent perdantes. La conclusion de ce chapitre ne dépend donc pas de la qualité de la mesure du sentiment.
 
 \paragraph{Limites.} Plusieurs limites doivent être gardées à l'esprit. La période d'évaluation est courte (179 jours, tous en 2021) et correspond à un marché haussier, ce qui favorise mécaniquement les stratégies d'achat seul et rend les ratios de Sharpe très incertains. Les coûts sont supposés identiques pour tous les titres et ne tiennent pas compte du coût d'emprunt des titres vendus à découvert, ce qui pénaliserait davantage les stratégies d'achat--vente. Enfin, les références sont calculées sur le seul gap nocturne, afin de comparer des périodes de détention identiques~; elles ne représentent pas le rendement complet d'un investissement conservé en continu.
 
@@ -306,7 +308,7 @@ Les résultats de ce chapitre s'inscrivent directement dans le cadre théorique 
 \section{Conclusion}
 Ce dernier sprint a évalué la valeur économique du signal de sentiment dans des conditions réalistes~: des prévisions hors échantillon, une position décidée la veille à la clôture, des coûts de transaction imputés sur la rotation du portefeuille, et une comparaison avec des références passives.
 
-La conclusion est nette. Le pouvoir prédictif mesuré au chapitre~6 disparaît presque entièrement lorsque la décision doit être prise la veille~: l'AUC passe de 0,599 à 0,512. Les cinq stratégies testées ne sont rentables qu'en deçà de 5,8 à 10,8 bp de coûts, aucune ne présente de rendement significativement positif, et aucune n'approche la performance du simple achat des titres (Sharpe de 2,07). Les résultats spectaculaires obtenus avec la prévision du jour même, jusqu'à un Sharpe de 10, sont entièrement dus à l'utilisation d'une information non disponible au moment de la décision.
+La conclusion est nette. Le pouvoir prédictif mesuré au chapitre~6 disparaît presque entièrement lorsque la décision doit être prise la veille~: l'AUC passe de 0,530 à 0,482. Les cinq stratégies testées ne sont rentables qu'en deçà de 9,3 à 13,9 bp de coûts, aucune ne présente de rendement significativement positif, et aucune n'atteint la performance du simple achat des titres (Sharpe de 2,07). Les résultats spectaculaires obtenus avec la prévision du jour même, jusqu'à un Sharpe de 7, sont entièrement dus à l'utilisation d'une information non disponible au moment de la décision.
 
 Ce résultat négatif n'est pas un échec de la démarche~: il en est l'aboutissement. Il montre qu'un signal statistiquement significatif peut n'avoir aucune valeur économique, et que seul un protocole rigoureux, attentif à la chronologie de l'information, permet de distinguer l'un de l'autre. En revanche, l'information contenue dans l'attention nocturne conserve une valeur pour la mesure du risque, comme l'a montré la Value-at-Risk conditionnelle du gap d'ouverture au chapitre~6.
 

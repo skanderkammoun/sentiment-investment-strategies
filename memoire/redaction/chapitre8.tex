@@ -1,0 +1,298 @@
+% --- CHAPITRE 8 ---
+\chapter{Sprint 7 : Fine-tuning de FinBERT et comparaison des mesures de sentiment}
+\label{chap:finetuning}
+
+\section{Introduction}
+Les chapitres~6 et~7 reposent sur une mesure du sentiment produite par le modèle FinBERT de base \texttt{yiyanghkust/finbert-tone}. Le chapitre~4 en a signalé la principale limite~: entraîné sur des rapports d'entreprises et d'analystes, ce modèle classe plus de 80~\% des messages de StockTwits comme neutres. Le signal obtenu sur le gap est réel mais faible (AUC d'environ 0,53 à 0,55 en validation glissante). Une question reste donc ouverte~: cette faiblesse vient-elle du marché, ou de l'outil de mesure~?
+
+Pour y répondre, ce dernier sprint suit deux étapes. D'abord, nous \textbf{ajustons} (\textit{fine-tuning}) un modèle FinBERT sur les messages de StockTwits eux-mêmes, en utilisant les étiquettes \og haussier \fg{} et \og baissier \fg{} que les auteurs attachent à une partie de leurs messages. Ensuite, nous refaisons l'ensemble de la chaîne -- panel, modèles M1 à M3, backtest -- avec trois mesures de sentiment, sur un protocole identique, afin d'isoler l'effet du seul modèle de langue.
+
+\section{Objectifs du sprint}
+Ce sprint poursuit quatre objectifs~:
+\begin{itemize}
+    \item \textbf{Mesurer la qualité des modèles de langue~:} évaluer, sur des étiquettes réelles, à quel point chaque modèle reconnaît l'opinion des auteurs.
+    \item \textbf{Ajuster FinBERT au langage des investisseurs particuliers~:} entraîner un modèle sur plusieurs centaines de milliers de messages étiquetés, sans fuite d'information entre les périodes.
+    \item \textbf{Comparer trois mesures de sentiment sur le même protocole~:} le FinBERT de base utilisé jusqu'ici, le FinBERT de ProsusAI sans ajustement, et le FinBERT de ProsusAI ajusté.
+    \item \textbf{Décomposer le gain~:} distinguer ce qui vient du changement de modèle de départ et ce qui vient du fine-tuning lui-même.
+\end{itemize}
+
+\section{Une ressource inexploitée~: les étiquettes des auteurs}
+Sur StockTwits, l'auteur d'un message peut lui attacher une étiquette \og \textit{Bullish} \fg{} (haussier) ou \og \textit{Bearish} \fg{} (baissier). Ces étiquettes ne sont pas des annotations d'experts~: elles expriment l'opinion déclarée de l'auteur lui-même. Elles constituent pourtant une vérité terrain naturelle, disponible en très grand nombre~: après suppression des doublons, 1\,999\,315 des 3\,839\,801 messages bruts (52~\%) en portent une, dont 75~\% d'étiquettes haussières.
+
+Ces étiquettes servent à deux usages, et à deux seulement~: \textbf{mesurer} la qualité de chaque modèle de langue, et \textbf{entraîner} le modèle ajusté. Elles ne sont jamais utilisées directement comme variable de sentiment dans les modèles de prévision~: toutes les variables du panel sont calculées à partir des scores produits par un modèle de langue, appliqué au texte de \emph{tous} les messages, étiquetés ou non. Ce choix garantit que la chaîne reste applicable à des messages sans étiquette, c'est-à-dire à près de la moitié du corpus.
+
+\subsection{Le diagnostic~: les modèles de base reconnaissent mal l'opinion des auteurs}
+Le tableau~\ref{tab:auc_modeles} mesure, par l'AUC, la capacité de chaque modèle à distinguer un message haussier d'un message baissier. Une AUC de 0,5 correspond au hasard, une AUC de 1 à une séparation parfaite.
+
+\begin{table}[H]
+    \centering
+    \small
+    \renewcommand{\arraystretch}{1.25}
+    \caption{AUC des scores de sentiment face aux étiquettes des auteurs, par période}
+    \label{tab:auc_modeles}
+    \begin{tabularx}{\linewidth}{>{\raggedright\arraybackslash}X c c c}
+        \rowcolor{HeaderBlue}
+        \textcolor{white}{\textbf{Période}} & \textcolor{white}{\textbf{finbert-tone (base)}} & \textcolor{white}{\textbf{ProsusAI (base)}} & \textcolor{white}{\textbf{ProsusAI ajusté}} \\
+        Avril -- juin 2021                          & 0,639 & 0,653 & 0,917 \\
+        Validation (juillet -- novembre 2021)       & 0,639 & 0,651 & 0,895 \\
+        Test (décembre 2021 -- mars 2022)           & 0,617 & 0,636 & 0,883 \\
+        \rowcolor{gray!15}
+        Messages au score quasi nul ($|s| < 0{,}1$) & 77,1~\% & 56,2~\% & 8,6~\% \\
+    \end{tabularx}
+\end{table}
+
+Les deux modèles de base n'atteignent qu'une AUC de 0,62 à 0,65~: ils ne reconnaissent l'opinion des auteurs que de manière très approximative. Le FinBERT de base utilisé dans les chapitres précédents est le plus faible des deux et donne un score quasi nul à 77~\% des messages. Ce diagnostic justifie un ajustement du modèle sur le langage de StockTwits.
+
+\section{Fine-tuning de FinBERT}
+Le \textit{fine-tuning} consiste à partir d'un modèle déjà pré-entraîné, qui \og connaît \fg{} la langue anglaise et le vocabulaire financier, et à poursuivre son entraînement sur une tâche précise avec des exemples étiquetés. Seule une petite partie de la connaissance doit être apprise~: comment les investisseurs particuliers expriment une opinion haussière ou baissière. C'est ce qui rend l'opération possible avec un seul processeur graphique et quelques heures de calcul, alors que le pré-entraînement d'un modèle BERT demande des semaines de calcul sur des milliards de mots.
+
+\subsection{Préparation des données d'entraînement}
+\paragraph{Découpage temporel.} Le corpus étiqueté est découpé avec \emph{exactement} les mêmes dates que les modèles de prévision (chapitre~6), avec les mêmes embargos de cinq jours. Le modèle de langue n'est donc entraîné que sur des messages antérieurs au 30 juin 2021~: il n'a jamais vu un message des périodes de validation et de test, sur lesquelles les modèles de prévision sont ensuite évalués. Sans cette précaution, le modèle de langue pourrait \og mémoriser \fg{} des messages contemporains des gaps à prévoir, ce qui introduirait une fuite.
+
+\begin{table}[H]
+    \centering
+    \small
+    \renewcommand{\arraystretch}{1.25}
+    \caption{Messages étiquetés par période, après nettoyage}
+    \label{tab:ft_donnees}
+    \begin{tabularx}{\linewidth}{>{\raggedright\arraybackslash}X c c c}
+        \rowcolor{HeaderBlue}
+        \textcolor{white}{\textbf{Étape}} & \textcolor{white}{\textbf{Entraînement}} & \textcolor{white}{\textbf{Validation}} & \textcolor{white}{\textbf{Test}} \\
+        Période                                   & 01/2020 -- 06/2021 & 07/2021 -- 11/2021 & 12/2021 -- 03/2022 \\
+        Messages étiquetés                        & 1\,369\,214 & 354\,454 & 257\,510 \\
+        -- vides après nettoyage                  & 21\,611 & 7\,204 & 4\,511 \\
+        -- plafond de 500 messages par auteur      & 177\,838 & -- & -- \\
+        -- sous-échantillonnage équilibré          & 969\,765 & -- & -- \\
+        \rowcolor{gray!15}
+        \textbf{Jeu final}                        & \textbf{200\,000} & \textbf{347\,250} & \textbf{252\,999} \\
+        Part de messages haussiers                & 50,0~\% & 77,0~\% & 70,3~\% \\
+    \end{tabularx}
+\end{table}
+
+\paragraph{Nettoyage du texte.} Chaque message subit un nettoyage identique à l'entraînement et à l'inférence~: les codes HTML sont décodés, les liens remplacés par \texttt{url}, les noms d'utilisateur par \texttt{@user}, et les émojis traduits en mots (\og \textit{rocket} \fg{}, \og \textit{drop of blood} \fg{}), afin que le modèle puisse exploiter leur sens. Surtout, les symboles boursiers (\texttt{\$TSLA}) sont remplacés par le jeton \texttt{[TICKER]} et les noms d'entreprises et de dirigeants (\og Tesla \fg{}, \og Elon Musk \fg{}) par \texttt{[COMPANY]}. Sans cette précaution, le modèle pourrait apprendre l'identité du titre plutôt que l'opinion~: Tesla, par exemple, attire une proportion d'étiquettes haussières différente de celle de Meta. Un test le confirme~: à partir du texte brut, un classifieur simple devine le titre concerné avec une exactitude équilibrée de 99,9~\%~; à partir du texte nettoyé, cette exactitude tombe à 37,4~\%, pour 20~\% au hasard.
+
+\paragraph{Plafond par auteur et équilibrage.} Quelques auteurs très actifs publient des milliers de messages. Pour éviter que le modèle n'apprenne leur style, le nombre de messages par auteur est plafonné à 500 dans l'entraînement (281 auteurs concernés). Enfin, l'entraînement est équilibré~: 100\,000 messages haussiers et 100\,000 baissiers sont tirés au hasard. Sans équilibrage, avec trois messages haussiers pour un baissier, le modèle apprendrait d'abord à répondre \og haussier \fg{}. La validation et le test conservent en revanche leurs proportions réelles, afin que l'évaluation reflète les conditions d'utilisation.
+
+\subsection{Choix du modèle de départ}
+Deux modèles FinBERT publics ont été comparés comme point de départ, sur un échantillon fixe de 5\,000 messages de la validation (tableau~\ref{tab:ft_depart}).
+
+\begin{table}[H]
+    \centering
+    \small
+    \renewcommand{\arraystretch}{1.25}
+    \caption{Comparaison des modèles de départ, sans ajustement (5\,000 messages de la validation)}
+    \label{tab:ft_depart}
+    \begin{tabularx}{\linewidth}{>{\raggedright\arraybackslash}X c c}
+        \rowcolor{HeaderBlue}
+        \textcolor{white}{\textbf{Critère}} & \textcolor{white}{\textbf{ProsusAI/finbert}} & \textcolor{white}{\textbf{finbert-tone}} \\
+        AUC                                         & 0,666 & 0,634 \\
+        Exactitude équilibrée                       & 0,621 & 0,585 \\
+        F1 macro                                    & 0,554 & 0,480 \\
+        Part des messages classés neutres           & 80,1~\% & 83,7~\% \\
+    \end{tabularx}
+\end{table}
+
+\texttt{ProsusAI/finbert} \parencite{araci2019} est meilleur sur les trois critères et classe un peu moins de messages comme neutres. Il est donc retenu comme point de départ. Ce résultat, obtenu sur des milliers de messages étiquetés, corrige le choix fait au chapitre~4 à partir d'une seule phrase d'exemple~: \texttt{finbert-tone} paraissait plus prudent, mais cette prudence se traduit surtout par une moins bonne reconnaissance de l'opinion.
+
+\subsection{Adaptation du modèle}
+Deux modifications sont apportées au modèle avant l'entraînement.
+\begin{itemize}
+    \item \textbf{Le vocabulaire~:} les jetons \texttt{[TICKER]} et \texttt{[COMPANY]} sont ajoutés au vocabulaire du \textit{tokenizer} (30\,522 $\rightarrow$ 30\,524 jetons). Sans cet ajout, \texttt{[TICKER]} serait découpé en quatre morceaux sans signification (\texttt{[}, \texttt{tick}, \texttt{\#\#er}, \texttt{]})~; avec lui, il devient un seul jeton, que le modèle apprend à reconnaître comme \og un titre boursier \fg{}.
+    \item \textbf{La tête de décision~:} la couche finale de ProsusAI, qui produit trois classes (positif, négatif, neutre), est remplacée par une couche à deux classes (baissier, haussier), puisque les étiquettes des auteurs n'ont pas de classe neutre.
+\end{itemize}
+Le modèle compte 109,5 millions de paramètres, tous ajustés pendant l'entraînement. Pour un message $x$, il produit la probabilité $\hat{p}(x)$ que le message soit haussier, et l'entraînement minimise l'entropie croisée moyenne~:
+\begin{equation}
+    \mathcal{L} = -\frac{1}{n}\sum_{k=1}^{n}\Big[y_k \ln \hat{p}(x_k) + (1-y_k)\ln\big(1-\hat{p}(x_k)\big)\Big],
+\end{equation}
+où $y_k$ vaut 1 si l'auteur a étiqueté le message comme haussier et 0 sinon.
+
+\subsection{Entraînement}
+Les réglages retenus (tableau~\ref{tab:ft_reglages}) sont ceux recommandés pour l'ajustement des modèles BERT~: un faible taux d'apprentissage, pour ne pas effacer la connaissance acquise lors du pré-entraînement, et un petit nombre de passages sur les données.
+
+\begin{table}[H]
+    \centering
+    \small
+    \renewcommand{\arraystretch}{1.25}
+    \caption{Réglages de l'entraînement}
+    \label{tab:ft_reglages}
+    \begin{tabularx}{\linewidth}{>{\raggedright\arraybackslash}p{5.2cm} >{\raggedright\arraybackslash}X}
+        \rowcolor{HeaderBlue}
+        \textcolor{white}{\textbf{Réglage}} & \textcolor{white}{\textbf{Valeur et rôle}} \\
+        Taux d'apprentissage          & $2 \times 10^{-5}$, avec une montée progressive sur les 6 premiers \% des pas \\
+        Nombre de passages (\textit{epochs}) & 2, soit 12\,500 pas \\
+        Taille des lots               & 32 messages \\
+        Longueur maximale             & 128 jetons (99~\% des messages sont plus courts) \\
+        Régularisation                & pénalité sur les poids (\textit{weight decay}) de 0,01 \\
+        Examens intermédiaires        & tous les 1\,000 pas, sur 20\,000 messages fixes de la validation \\
+        Arrêt anticipé                & si l'AUC ne progresse plus pendant 3 examens \\
+        Matériel                      & carte graphique NVIDIA RTX 3070 Ti (8 Go), calcul en demi-précision \\
+    \end{tabularx}
+\end{table}
+
+L'entraînement a duré 53 minutes. L'AUC sur la validation progresse rapidement, de 0,851 après 1\,000 pas à 0,887 après 3\,000 pas, puis plus lentement jusqu'à 0,905 après 12\,000 pas. C'est ce point, le meilleur sur la validation, qui est conservé. Le test n'a été utilisé qu'une seule fois, à la fin, avec les réglages figés.
+
+\subsection{Résultats sur le test}
+Le modèle ajusté produit une probabilité~; pour en déduire une classe, il faut un seuil. Le seuil de 0,20 a été choisi sur la validation, comme celui qui maximise le F1 macro~; pour le modèle d'origine, le même critère donne 0,23. Le tableau~\ref{tab:ft_test} présente les résultats sur les 252\,999 messages du test.
+
+\begin{table}[H]
+    \centering
+    \small
+    \renewcommand{\arraystretch}{1.25}
+    \caption{Performance sur les messages du test (252\,999 messages, 70,3~\% haussiers)}
+    \label{tab:ft_test}
+    \begin{tabularx}{\linewidth}{>{\raggedright\arraybackslash}X c c c}
+        \rowcolor{HeaderBlue}
+        \textcolor{white}{\textbf{Critère}} & \textcolor{white}{\textbf{ProsusAI d'origine}} & \textcolor{white}{\textbf{Ajusté (seuil 0,50)}} & \textcolor{white}{\textbf{Ajusté (seuil 0,20)}} \\
+        AUC                           & 0,644 & 0,892 & 0,892 \\
+        Exactitude équilibrée         & 0,592 & 0,802 & 0,781 \\
+        F1 macro                      & 0,594 & 0,777 & 0,793 \\
+        Exactitude                    & 66,9~\% & 80,0~\% & 83,5~\% \\
+        Rappel des messages baissiers & 40,2~\% & 80,5~\% & 64,9~\% \\
+        Rappel des messages haussiers & 78,2~\% & 79,8~\% & 91,3~\% \\
+    \end{tabularx}
+\end{table}
+
+Le gain est considérable~: l'AUC passe de 0,644 à 0,892, et la proportion de messages baissiers correctement reconnus double (de 40~\% à 81~\% au seuil de 0,50). Quand le modèle ajusté annonce un message baissier, il a raison dans 76~\% des cas~; quand il annonce un message haussier, dans 86~\% des cas. Le gain est homogène entre les titres, avec une AUC comprise entre 0,873 (Meta) et 0,905 (Nvidia). Les erreurs restantes concernent surtout des messages ambigus, ironiques, ou dont l'étiquette reflète une position plutôt que le contenu du texte (\og \textit{loaded on puts} \fg{} étiqueté comme haussier, par exemple).
+
+Pour la suite, nous n'utilisons pas de seuil~: le score d'un message est défini à partir de la probabilité, $s = 2\hat{p} - 1 \in [-1\,;\,1]$, qui joue le même rôle que le score net $p^{+} - p^{-}$ des modèles à trois classes. Un message vide après nettoyage reçoit un score nul.
+
+\subsection{Inférence sur le corpus}
+Le modèle ajusté a ensuite été appliqué à tous les messages publiés entre le 1\textsuperscript{er} avril 2021 et le 5 mars 2022, étiquetés ou non, soit 1\,537\,230 messages. Cette période couvre l'historique de 60 jours nécessaire aux scores centrés réduits, puis les blocs de validation et de test. L'inférence a pris 47 minutes, à environ 250 messages par seconde. Le FinBERT de ProsusAI sans ajustement a été appliqué aux mêmes messages, afin de disposer de trois scores pour chaque message. Sur les messages étiquetés, le score du modèle ajusté retrouve l'opinion des auteurs avec une AUC de 0,88 à 0,92 selon la période (tableau~\ref{tab:auc_modeles}), et ne donne plus un score quasi nul qu'à 8,6~\% des messages.
+
+\section{Protocole de comparaison}
+Pour mesurer l'effet du modèle de langue sur les résultats financiers, il faut que \emph{seul} le modèle de langue change. Le protocole est donc le suivant~:
+\begin{itemize}
+    \item \textbf{les trois versions du panel} sont construites par le même programme, qui reproduit exactement les 18 variables du chapitre~6 (écart maximal de $10^{-15}$)~; seul le score de chaque message diffère~;
+    \item \textbf{les variables d'attention} (nombre de messages, volume anormal) ne dépendent pas du modèle de langue et sont strictement identiques dans les trois versions~;
+    \item \textbf{les modèles de prévision} (régression logistique, pénalité fixée à $C=1$) sont entraînés sur le bloc de validation (520 observations) et évalués \emph{une seule fois} sur le bloc de test (310 observations, 62 jours)~;
+    \item \textbf{les écarts entre versions} sont évalués par un bootstrap \emph{apparié} par blocs de jours~: 2\,000 fois, 62 jours sont tirés avec remise, et les trois versions sont évaluées sur les mêmes jours tirés.
+\end{itemize}
+L'entraînement porte sur la validation plutôt que sur l'entraînement du chapitre~6, car les scores des modèles de ProsusAI ne sont disponibles qu'à partir d'avril 2021. Les AUC de ce chapitre ne sont donc pas directement comparables à celles du chapitre~6~: elles le sont entre elles, ce qui est l'objet du chapitre.
+
+Le gain total est décomposé en \textbf{deux étapes}~: l'étape~1 mesure l'effet du changement de modèle de départ (finbert-tone $\rightarrow$ ProsusAI de base), l'étape~2 celui du fine-tuning seul (ProsusAI de base $\rightarrow$ ProsusAI ajusté).
+
+\section{Résultats de la comparaison}
+
+\subsection{Corrélation avec le gap}
+Le tableau~\ref{tab:comp_rho} reprend la mesure de base du chapitre~5~: la corrélation, à l'intérieur de chaque titre, entre le sentiment nocturne (16h00--4h00) et le gap d'ouverture.
+
+\begin{table}[H]
+    \centering
+    \small
+    \renewcommand{\arraystretch}{1.25}
+    \caption{Corrélation intra-titre entre le sentiment nocturne et le gap, selon le modèle de langue}
+    \label{tab:comp_rho}
+    \begin{tabularx}{\linewidth}{>{\raggedright\arraybackslash}X c c c c c}
+        \rowcolor{HeaderBlue}
+        \textcolor{white}{\textbf{Bloc}} & \textcolor{white}{\textbf{finbert-tone}} & \textcolor{white}{\textbf{ProsusAI}} & \textcolor{white}{\textbf{Ajusté}} & \textcolor{white}{\textbf{Étape 1}} & \textcolor{white}{\textbf{Étape 2}} \\
+        Validation & 0,075 & 0,135 & 0,151 & $+0{,}061$ & $+0{,}015$ \\
+        Test       & 0,196 & 0,266 & 0,266 & $+0{,}070$ & $-0{,}001$ \\
+    \end{tabularx}
+\end{table}
+
+Un meilleur modèle de langue renforce nettement le lien entre le sentiment et le gap~: sur le test, la corrélation passe de 0,196 à 0,266. Mais presque tout le gain vient de l'étape~1, le changement de modèle de départ. Le fine-tuning, qui améliore pourtant considérablement la reconnaissance de l'opinion (AUC de 0,64 à 0,88), n'ajoute presque rien à la corrélation avec le gap. Les scores des trois modèles restent d'ailleurs fortement corrélés entre eux, avec une corrélation de rang de 0,72 à 0,74 au niveau des nuits.
+
+\subsection{M1~: prévoir le signe du gap}
+\begin{table}[H]
+    \centering
+    \small
+    \renewcommand{\arraystretch}{1.25}
+    \caption{AUC de M1 sur le test selon le modèle de langue (intervalles de confiance à 95~\% par bootstrap de jours)}
+    \label{tab:comp_m1}
+    \begin{tabularx}{\linewidth}{>{\raggedright\arraybackslash}X c c c}
+        \rowcolor{HeaderBlue}
+        \textcolor{white}{\textbf{Variables}} & \textcolor{white}{\textbf{finbert-tone}} & \textcolor{white}{\textbf{ProsusAI}} & \textcolor{white}{\textbf{Ajusté}} \\
+        Sentiment seul       & 0,597 {\footnotesize [0,520~; 0,673]} & 0,657 {\footnotesize [0,579~; 0,738]} & 0,645 {\footnotesize [0,559~; 0,724]} \\
+        Sentiment et contrôles & 0,537 {\footnotesize [0,457~; 0,614]} & 0,599 {\footnotesize [0,522~; 0,672]} & 0,602 {\footnotesize [0,529~; 0,673]} \\
+        Contrôles seuls      & 0,470 & 0,470 & 0,470 \\
+    \end{tabularx}
+\end{table}
+
+\begin{table}[H]
+    \centering
+    \small
+    \renewcommand{\arraystretch}{1.25}
+    \caption{Décomposition du gain d'AUC de M1 (sentiment et contrôles) par bootstrap apparié}
+    \label{tab:comp_etapes}
+    \begin{tabularx}{\linewidth}{>{\raggedright\arraybackslash}X c c c}
+        \rowcolor{HeaderBlue}
+        \textcolor{white}{\textbf{Étape}} & \textcolor{white}{\textbf{Écart d'AUC}} & \textcolor{white}{\textbf{IC 95~\%}} & \textcolor{white}{\textbf{Tirages favorables}} \\
+        Étape 1~: finbert-tone $\rightarrow$ ProsusAI de base  & $+0{,}062$ & [$+0{,}015$~; $+0{,}112$] & 99,3~\% \\
+        Étape 2~: fine-tuning seul                             & $+0{,}004$ & [$-0{,}041$~; $+0{,}048$] & 55,3~\% \\
+        \rowcolor{gray!15}
+        Total~: finbert-tone $\rightarrow$ ProsusAI ajusté     & $+0{,}066$ & [$+0{,}004$~; $+0{,}127$] & 98,0~\% \\
+    \end{tabularx}
+\end{table}
+
+Les modèles de prévision confirment la corrélation. Remplacer finbert-tone par ProsusAI augmente l'AUC de M1 de 0,06 point, un gain significatif (l'intervalle de confiance exclut zéro, et la version ProsusAI l'emporte dans 99~\% des tirages). Le fine-tuning seul n'apporte aucun gain mesurable~: son écart, $+0{,}004$, est indiscernable du hasard (55~\% des tirages favorables, soit presque une chance sur deux). Avec les variables de sentiment seules, la conclusion est la même~: $+0{,}060$ [$+0{,}009$~; $+0{,}110$] pour l'étape~1, $-0{,}012$ [$-0{,}055$~; $+0{,}033$] pour l'étape~2.
+
+\subsection{Pourquoi le fine-tuning n'apporte-t-il rien de plus~? L'analyse du plafond}
+Ce résultat peut surprendre~: un modèle qui reconnaît bien mieux l'opinion des auteurs devrait mieux prévoir le gap. Pour le comprendre, nous avons calculé un \textbf{plafond}~: au lieu d'un score de modèle, nous utilisons l'opinion \emph{déclarée} par les auteurs eux-mêmes, c'est-à-dire la moyenne nocturne de leurs étiquettes (+1 pour haussier, $-1$ pour baissier). Aucun modèle de langue ne peut mesurer l'opinion des auteurs mieux que les auteurs eux-mêmes~: la corrélation de cette opinion déclarée avec le gap est donc la valeur maximale qu'un modèle de langue parfait pourrait atteindre (tableau~\ref{tab:plafond}).
+
+\begin{table}[H]
+    \centering
+    \small
+    \renewcommand{\arraystretch}{1.25}
+    \caption{Plafond~: corrélation avec le gap de l'opinion déclarée par les auteurs, et part atteinte par chaque modèle}
+    \label{tab:plafond}
+    \begin{tabularx}{\linewidth}{>{\raggedright\arraybackslash}X c c c c}
+        \rowcolor{HeaderBlue}
+        \textcolor{white}{\textbf{Mesure}} & \textcolor{white}{\textbf{Opinion déclarée}} & \textcolor{white}{\textbf{finbert-tone}} & \textcolor{white}{\textbf{ProsusAI}} & \textcolor{white}{\textbf{Ajusté}} \\
+        \multicolumn{5}{l}{\textit{Corrélation du score nocturne avec l'opinion déclarée des auteurs}} \\
+        Validation & 1 & 0,455 & 0,546 & 0,688 \\
+        Test       & 1 & 0,655 & 0,718 & 0,861 \\
+        \multicolumn{5}{l}{\textit{Corrélation avec le gap}} \\
+        Validation & 0,210 & 0,075 & 0,135 & 0,151 \\
+        Test       & 0,293 & 0,196 & 0,266 & 0,266 \\
+        \rowcolor{gray!15}
+        \multicolumn{5}{l}{\textit{Part du plafond atteinte}} \\
+        Validation & -- & 36~\% & 65~\% & 72~\% \\
+        Test       & -- & 67~\% & 91~\% & 91~\% \\
+    \end{tabularx}
+\end{table}
+
+Ce tableau explique le résultat. L'opinion des auteurs elle-même n'est que modérément liée au gap~: sa corrélation avec le gap ne dépasse pas 0,21 sur la validation et 0,29 sur le test. Une analogie aide à le comprendre~: dans une course de 100 mètres, un coureur qui passe de 13 à 11 secondes gagne deux secondes, mais un coureur qui passe de 10,2 à 10,0 secondes ne gagne presque rien, car il est déjà proche de la limite humaine. Ici, le FinBERT de ProsusAI atteint déjà 91~\% du plafond sur le test~: le fine-tuning améliore beaucoup la mesure de l'opinion, mais il ne reste presque plus rien à gagner sur la prévision du gap. Sur la validation, où ProsusAI n'atteint que 65~\% du plafond, le fine-tuning apporte un gain plus visible (de 0,135 à 0,151).
+
+La limite du signal ne vient donc plus de l'outil de mesure~: elle vient de la relation entre l'opinion des investisseurs et le prix. Même parfaitement mesurée, l'opinion nocturne n'explique qu'une petite partie du gap d'ouverture.
+
+\subsection{M2 et M3~: la séance et le risque}
+\paragraph{La séance (M2).} Avec les trois modèles de langue, l'AUC de la prévision du sens de la séance reste comprise entre 0,50 et 0,54, et tous les intervalles de confiance contiennent 0,5. Ni le changement de modèle ni le fine-tuning ne modifient ce résultat~: l'absence de signal sur la séance, établie au chapitre~6, ne dépend pas de la qualité de la mesure du sentiment.
+
+\paragraph{Le risque (M3).} Sur le bloc de test, un modèle fondé sur la seule volatilité passée obtient un $R^{2}$ hors échantillon de 0,658. L'ajout des variables de sentiment le dégrade, quelle que soit la version~: 0,603 avec finbert-tone, 0,599 avec ProsusAI et 0,591 avec le modèle ajusté. La VaR conditionnelle à 95~\% construite avec la volatilité passée seule passe le test de Kupiec ($p = 0{,}38$)~; avec le sentiment de ProsusAI, ajusté ou non, elle est légèrement rejetée ($p = 0{,}040$). Ce résultat nuance celui du chapitre~6. Le bloc de test, court (62 jours) et marqué par le début du resserrement monétaire de 2022, est un régime où la volatilité passée suffit~; l'apport de l'attention nocturne à la mesure du risque, établi sur 240 jours au chapitre~6, n'est pas confirmé sur cette période, et un meilleur modèle de langue n'y change rien.
+
+\subsection{Backtest}
+Les prévisions de M1 des trois versions ont été soumises au même backtest qu'au chapitre~7, sur les 62 jours du test, avec la même chronologie de décision.
+
+\begin{table}[H]
+    \centering
+    \small
+    \renewcommand{\arraystretch}{1.25}
+    \caption{AUC de M1 (sentiment et contrôles) selon le délai de décision, et ratio de Sharpe des stratégies au décalage d'un jour (coût 10 bp, bloc de test)}
+    \label{tab:comp_backtest}
+    \begin{tabularx}{\linewidth}{>{\raggedright\arraybackslash}X c c c}
+        \rowcolor{HeaderBlue}
+        \textcolor{white}{\textbf{}} & \textcolor{white}{\textbf{finbert-tone}} & \textcolor{white}{\textbf{ProsusAI}} & \textcolor{white}{\textbf{Ajusté}} \\
+        AUC, décalage nul (non réalisable) & 0,537 & 0,599 & 0,602 \\
+        AUC, décalage d'un jour            & 0,463 & 0,475 & 0,494 \\
+        \rowcolor{gray!15}
+        \multicolumn{4}{l}{\textit{Ratio de Sharpe au décalage d'un jour, 10 bp}} \\
+        1 -- Achat seul, $\hat{p} > 0{,}55$      & $-1{,}87$ & $-2{,}59$ & $-2{,}59$ \\
+        2 -- Achat seul, $\hat{p} > 0{,}60$      & $-2{,}43$ & $-2{,}84$ & $-2{,}84$ \\
+        3 -- Achat--vente extrême               & $-2{,}19$ & $-2{,}66$ & $-3{,}36$ \\
+        4 -- Achat--vente proportionnelle       & $-2{,}32$ & $-3{,}29$ & $-3{,}29$ \\
+        5 -- Achat--vente ajustée au risque     & $-2{,}77$ & $-3{,}83$ & $-3{,}61$ \\
+        Buy \& Hold équipondéré (gap)           & \multicolumn{3}{c}{$-1{,}41$} \\
+    \end{tabularx}
+\end{table}
+
+Le résultat du chapitre~7 se retrouve à l'identique. Le meilleur pouvoir prédictif obtenu avec ProsusAI existe au décalage nul, mais il disparaît dès que la décision doit être prise la veille~: l'AUC retombe sous 0,5 pour les trois versions. Au décalage d'un jour, toutes les stratégies ont un Sharpe négatif, quel que soit le modèle de langue, et aucune n'est rentable, même sans coûts. Le bloc de test étant une période de baisse (Sharpe du Buy \& Hold de $-1{,}41$), ces Sharpes négatifs reflètent en partie le marché~; aucune stratégie ne fait mieux que lui. La valeur économique du signal ne dépend donc pas de la qualité de la mesure du sentiment~: le problème n'est pas l'outil, mais la chronologie de l'information.
+
+\section{Discussion}
+\paragraph{Ce que montre la comparaison.} Trois enseignements se dégagent. Premièrement, le choix du modèle de langue compte~: le FinBERT de base utilisé dans les chapitres~5 à~7 sous-estime le lien entre le sentiment et le gap, et un modèle mieux adapté le renforce significativement (+0,06 point d'AUC). Les résultats de ces chapitres doivent donc être lus comme une borne basse. Deuxièmement, le fine-tuning améliore spectaculairement la mesure de l'opinion (AUC de 0,64 à 0,89), mais pas la prévision du gap, car l'opinion elle-même n'est que modérément liée au gap~: le plafond est atteint à 91~\% sans ajustement. Troisièmement, aucune amélioration de la mesure ne rend le signal exploitable au moment où la décision doit être prise.
+
+\paragraph{Limites.} Les étiquettes des auteurs ne sont pas une vérité parfaite~: elles expriment une position déclarée, parfois sans rapport avec le texte, et elles ne couvrent qu'environ la moitié des messages. Le bloc de test ne compte que 62 jours~: les intervalles de confiance sont larges, et seul le gain de l'étape~1 est significatif. Enfin, un seul modèle a été ajusté, avec un seul jeu de réglages~; d'autres architectures, ou un entraînement sur trois classes avec une classe neutre construite, pourraient donner des résultats différents, mais l'analyse du plafond suggère que le gain possible sur le gap reste limité.
+
+\section{Conclusion}
+Ce dernier sprint a répondu à la question laissée ouverte par le chapitre~6~: la faiblesse du signal vient-elle du marché ou de l'outil de mesure~? En exploitant les étiquettes déclarées par les auteurs, nous avons d'abord montré que les modèles FinBERT publics reconnaissent mal l'opinion des investisseurs particuliers (AUC de 0,62 à 0,65). Un FinBERT ajusté sur 200\,000 messages de StockTwits, sans fuite entre les périodes, porte cette AUC à 0,89 sur le test.
+
+Sur la prévision du gap, un meilleur modèle de départ renforce significativement le signal, mais le fine-tuning n'ajoute presque rien~: l'opinion des auteurs, même parfaitement mesurée, n'est liée au gap qu'avec une corrélation de 0,2 à 0,3, et le modèle de ProsusAI en atteint déjà l'essentiel. La faiblesse du signal est donc d'abord une propriété du marché. Enfin, quel que soit le modèle de langue, le signal disparaît lorsque la décision est prise la veille, et aucune stratégie n'est rentable~: les conclusions économiques du chapitre~7 sont robustes à la qualité de la mesure du sentiment.

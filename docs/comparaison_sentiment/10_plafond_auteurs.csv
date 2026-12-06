@@ -1,0 +1,8 @@
+,,valid,test
+suivi de l'avis des auteurs,finbert-tone (base),0.4552939756115545,0.6547857804337391
+suivi de l'avis des auteurs,ProsusAI (base),0.5461776928415155,0.7176462026694242
+suivi de l'avis des auteurs,ProsusAI fine-tuné,0.6876385057661814,0.8605946942335108
+corrélation avec le gap,avis réel des auteurs (plafond),0.2098623205555564,0.29281335090309735
+corrélation avec le gap,finbert-tone (base),0.07468897275691014,0.19580623276109693
+corrélation avec le gap,ProsusAI (base),0.13544437624987948,0.2660198773072916
+corrélation avec le gap,ProsusAI fine-tuné,0.15053989669243245,0.26550993640920056
