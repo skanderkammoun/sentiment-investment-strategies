@@ -3,10 +3,16 @@ import sys, os
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from nbtools import charger, src
 
-NBDIR = r"C:\Users\semy4\OneDrive\Bureau\Fintech_project\src\notebooks\notebooks"
+NBDIR = r"C:\Users\semy4\OneDrive\Bureau\Fintech_project\src\notebooks"
 
 def path(nom):
-    return nom if os.path.sep in nom else os.path.join(NBDIR, nom)
+    # Un nom seul est cherché dans tous les sous-dossiers de src/notebooks (1_donnees, 2_panel_eda, ...)
+    if os.path.sep in nom:
+        return nom
+    for racine, _, fichiers in os.walk(NBDIR):
+        if nom in fichiers:
+            return os.path.join(racine, nom)
+    return os.path.join(NBDIR, nom)
 
 def main():
     nb = charger(path(sys.argv[1]))
