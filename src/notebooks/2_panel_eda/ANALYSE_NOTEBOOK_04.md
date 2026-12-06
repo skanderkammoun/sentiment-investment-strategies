@@ -3,6 +3,8 @@
 > Document de travail — PFE Finance Actuarielle
 > Objet : audit cellule par cellule de l'EDA, correction de 3 bugs, et cadrage des notebooks 05 à 09.
 
+
+> **Attention (6 décembre 2026) :** ce document audite une version ANTÉRIEURE du notebook 04, calculée avec le sentiment hybride (étiquettes d'auteur + FinBERT). Les chiffres cités ici ne sont plus ceux du notebook, qui utilise désormais le FinBERT de base seul. Les corrections de méthode décrites (bug de tri, p-value, séparation prédictif / contemporain) restent valables.
 ---
 
 ## 0. Verdict en 6 lignes
